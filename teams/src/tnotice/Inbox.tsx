@@ -102,8 +102,8 @@ export default function Inbox() {
           </TabsList>
         </Tabs>
       }>
-        {/* DS header title: text-body-lg (header-canonical §5), bold as MNP's product name */}
-        <span className="min-w-0 flex-1 truncate text-body-lg font-bold">tNotice</span>
+        {/* DS header title: text-body-lg font-medium (header-canonical §5) */}
+        <span className="min-w-0 flex-1 truncate text-body-lg font-medium">tNotice</span>
         {narrow ? null : toggle}
       </ChromeHeader>
       {/* search, then the list's two tools */}
@@ -231,9 +231,10 @@ function NoticeList({ shown, openId, onOpen, show, setShow, q, clearSearch, grou
                     <span className={cn('min-w-0 flex-1 truncate text-body', !n.read ? 'font-semibold text-foreground' : 'text-fg-secondary')}>{srcById(n.src).name}</span>
                     <span className={cn('shrink-0 text-caption tabular-nums', !n.read ? 'font-medium text-primary' : 'text-fg-secondary')}>{shortWhen(n.at)}</span>
                   </span>
-                  <span className="flex items-center gap-1.5">
-                    <span className={cn('min-w-0 flex-1 truncate text-body', !n.read ? 'font-semibold text-foreground' : 'text-foreground')}>{n.title}</span>
-                    {n.atts?.length ? <Paperclip className="size-3.5 shrink-0 text-fg-secondary" aria-label="Has attachments" /> : null}
+                  {/* the title shows up to two lines (2026-11-24) */}
+                  <span className="flex items-start gap-1.5">
+                    <span className={cn('line-clamp-2 min-w-0 flex-1 text-body', !n.read ? 'font-semibold text-foreground' : 'text-foreground')}>{n.title}</span>
+                    {n.atts?.length ? <Paperclip className="mt-[3px] size-3.5 shrink-0 text-fg-secondary" aria-label="Has attachments" /> : null}
                   </span>
                   <span className="line-clamp-2 text-caption text-fg-secondary">{textOf(n.html)}</span>
                 </span>
@@ -262,7 +263,7 @@ function Reader({ n, lead, narrow }: { n: Notice; lead: React.ReactNode; narrow:
     <article aria-labelledby="tn-title" className="flex h-full min-h-0 flex-col">
       <ChromeHeader className="bg-surface">
         {lead}
-        {narrow ? null : <span aria-hidden className="min-w-0 flex-1 truncate text-body-lg font-bold" title={n.title}>{n.title}</span>}
+        {narrow ? null : <span aria-hidden className="min-w-0 flex-1 truncate text-body-lg font-medium" title={n.title}>{n.title}</span>}
       </ChromeHeader>
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto flex w-full max-w-[760px] flex-col gap-[var(--layout-space-loose)] px-[var(--layout-space-loose)] py-[var(--layout-space-loose)] pb-[var(--layout-space-bottom)]">

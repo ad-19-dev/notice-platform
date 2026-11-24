@@ -16,6 +16,7 @@ import {
   CH_ORDER, ICSD, MODAL, PEOPLE, flatten, PMAP, STATUS_ORDER, audToTags, chFailList, fmtN, htmlToText, isExtPhone, reqIdFor, rowChs,
   type Channel, type Row, type Status, type Tag as RTag,
 } from '../../lib/data'
+import { WS_ADD, WS_REPLACE } from '../../lib/variant'
 import { flash, useApp } from '../../lib/store'
 import { Banner, CHN, ChIcons, FilterMenu, personVal, pname, NO_HIDE, PAvatar, PageSize, StatusTag, statusLabel, Tip, Trunc, Two } from '../../components/ui'
 import { ShellAside } from '../../components/shell'
@@ -36,7 +37,8 @@ export interface Part { ok: number; of: number; unk?: boolean; st: Status }
 export interface Rec extends Part { id: string; r: Row; k: Channel; fb?: Part; pst: Status }
 const recId = (r: Row, k: Channel) => r.id + '~' + k
 // the channels as records, in order: Mobile notifications (with or without SMS), Desktop notifications, Email
-export const REC_ORDER: Channel[] = ['push', 'sms', 'desktop', 'email']
+// tNotice first in the study (?ch=add: its own record; ?ch=replace: the 'desktop' record)
+export const REC_ORDER: Channel[] = WS_ADD ? ['workspace', 'push', 'sms', 'desktop', 'email'] : WS_REPLACE ? ['desktop', 'push', 'sms', 'email'] : ['push', 'sms', 'desktop', 'email']
 export const recKinds = (r: Row): Channel[] => REC_ORDER.filter(k => (k === 'push' ? r.channels.indexOf('push') >= 0 && !r.sms : k === 'sms' ? !!r.sms : r.channels.indexOf(k) >= 0))
 export function recordsOf(m: SendCtl, rows: Row[]): Rec[] {
   const out: Rec[] = []
@@ -80,11 +82,12 @@ export const chName = (k: Channel) => CHN[k].name
 export function recText(r: Row, k: Channel) {
   // "Mobile notifications (SMS)" shows the Mobile notifications text; the SMS text is in its details
   if (k === 'email' && r.email && r.email.mode === 'own') return { title: r.email.subject || r.title, content: htmlToText(r.email.html) || r.content }
+  if ((k === 'workspace' || (k === 'desktop' && WS_REPLACE)) && r.ws) return { title: r.ws.title, content: r.ws.content }
   if (k === 'desktop' && r.desk) return { title: r.desk.title, content: r.desk.content }
   return dedupe(r.title, r.content)
 }
 // only Mobile notifications and Desktop notifications carry a sender name
-export const recSender = (r: Row, k: Channel) => (k === 'push' || k === 'sms' ? r.sender : k === 'desktop' ? (r.desk ? r.desk.sender : r.sender) : '')
+export const recSender = (r: Row, k: Channel) => (k === 'push' || k === 'sms' ? r.sender : k === 'desktop' && !WS_REPLACE ? (r.desk ? r.desk.sender : r.sender) : '')
 
 // the channel as an icon only; its name is in the tooltip and the accessible label. Mobile notifications (SMS) has
 // a phone with a small envelope, apart from Mobile notifications' plain phone.

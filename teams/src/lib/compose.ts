@@ -29,6 +29,8 @@ export interface Compose {
   // Mobile notifications text, and Desktop notifications's own (kept short so the pop-up shows it all)
   sender: string; title: string; content: string; smsText: string
   dSender: string; dTitle: string; dContent: string
+  // tNotice (study, 2026-11-24): a title and formatted content, like an email body
+  wTitle: string; wHtml: string; wText: string
   emailMode: 'same' | 'own'; subject: string; html: string; bodyText: string; htmlKey: number
   atts: Att[]; attErr: string
   sendMode: 'now' | 'schedule'; schedAt: string
@@ -46,13 +48,16 @@ export function blankCompose(): Compose {
     mode: 'new', editId: null, only: null, step: 1, maxStep: 1,
     receivers: [], pick: {}, smsCO: {}, smsPP: {},
     ch: { push: false, desktop: false, email: false, sms: false, workspace: false },
-    tplId: null, team: null, sender: '', title: '', content: '', smsText: '', dSender: '', dTitle: '', dContent: '',
+    tplId: null, team: null, sender: '', title: '', content: '', smsText: '', dSender: '', dTitle: '', dContent: '', wTitle: '', wHtml: '', wText: '',
     emailMode: 'same', subject: '', html: '', bodyText: '', htmlKey: 0, atts: [], attErr: '',
     sendMode: 'now', schedAt: '', urgent: false, urgentReason: '', tried: {}, dirty: false, result: null,
   }
 }
 
-export const hasNotif = (c: Compose) => !!(c.ch.push || c.ch.desktop)
+// in ?ch=replace the 'desktop' channel is tNotice, which has its own title and content (not notification text)
+export const hasNotif = (c: Compose) => !!(c.ch.push || (c.ch.desktop && !WS_REPLACE))
+// tNotice picked: its own card in ?ch=add, Desktop notifications' slot in ?ch=replace
+export const wsOn = (c: Compose) => !!(c.ch.workspace || (WS_REPLACE && c.ch.desktop))
 // SMS reaches employees only as a fallback when the device notification can't
 export const smsOn = (c: Compose) => !!(c.ch.push && c.ch.sms)
 export const effEmailMode = (c: Compose) => (c.ch.email ? 'own' as const : null)
@@ -121,7 +126,7 @@ export const emailTooBig = (c: Compose) => new Blob([c.html || '']).size > LIM.m
 // Mobile notifications has no title: where one is still needed (the list), it's the first line of the content
 export const pushTitle = (content: string) => content.split('\n').map(x => x.trim()).find(Boolean) || ''
 
-export type Errs = Partial<Record<'recv' | 'ch' | 'ext' | 'extp' | 'sender' | 'title' | 'content' | 'dsender' | 'dtitle' | 'dcontent' | 'sms' | 'subject' | 'body' | 'sched' | 'urgent' | 'phone', string>>
+export type Errs = Partial<Record<'recv' | 'ch' | 'ext' | 'extp' | 'sender' | 'title' | 'content' | 'dsender' | 'dtitle' | 'dcontent' | 'wtitle' | 'wbody' | 'sms' | 'subject' | 'body' | 'sched' | 'urgent' | 'phone', string>>
 export function errs(c: Compose, groups: Group[]): Errs {
   const e: Errs = {}, lim = LIM.push, total = recvFlat(c, groups)
   const totalN = total.people.length + total.ext.length
@@ -150,7 +155,12 @@ export function errs(c: Compose, groups: Group[]): Errs {
     if (!c.content.trim()) e.content = req
     else if (c.content.length > lim) e.content = tooLong(lim)
   }
-  if (c.ch.desktop) {
+  if (wsOn(c)) {
+    if (!c.wTitle.trim()) e.wtitle = req
+    else if (c.wTitle.length > LIM.wTitle) e.wtitle = tooLong(LIM.wTitle)
+    if (!c.wText.trim()) e.wbody = req
+  }
+  if (c.ch.desktop && !WS_REPLACE) {
     if (c.dSender.trim() && !SENDER_RE.test(c.dSender)) e.dsender = SENDER_ERR()
     else if (c.dSender.length > LIM.sender) e.dsender = tooLong(LIM.sender)
     if (!c.dTitle.trim()) e.dtitle = req
@@ -181,10 +191,10 @@ export function errs(c: Compose, groups: Group[]): Errs {
 export function stepOk(n: number, e: Errs) {
   // people a channel can't reach are only a notice (the red line under Channels), never a reason to stop on this step
   if (n === 1) return !e.recv && !e.ch && !e.urgent && !e.phone && !e.ext && !e.extp
-  if (n === 2) return !e.sender && !e.title && !e.content && !e.dsender && !e.dtitle && !e.dcontent && !e.sms && !e.subject && !e.body
+  if (n === 2) return !e.sender && !e.title && !e.content && !e.dsender && !e.dtitle && !e.dcontent && !e.wtitle && !e.wbody && !e.sms && !e.subject && !e.body
   return !e.sched
 }
-export const msgErr = (e: Errs) => e.sender || e.title || e.content || e.dsender || e.dtitle || e.dcontent || e.sms || e.subject || e.body
+export const msgErr = (e: Errs) => e.sender || e.title || e.content || e.dsender || e.dtitle || e.dcontent || e.wtitle || e.wbody || e.sms || e.subject || e.body
 
 // which parts of the message a template fills, given the channels picked
 export function tplFit(c: Compose, t: Template) {

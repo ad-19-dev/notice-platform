@@ -19,12 +19,13 @@ export const SUPERVISOR = 'Jimmy Chen 陳志明'
 
 // workspace: tNotice (a notice on tWorkspace), only in the ?ch=add study (see lib/variant.ts)
 export type Channel = 'push' | 'desktop' | 'email' | 'sms' | 'workspace'
-export const CH_ORDER: Channel[] = ['push', 'desktop', 'email', 'sms']
+export const CH_ORDER: Channel[] = WS_ADD ? ['workspace', 'push', 'desktop', 'email', 'sms'] : ['push', 'desktop', 'email', 'sms']
 // tNotice comes first in both study versions (PM, 2026-11-24): ?ch=add as its own card, ?ch=replace in Desktop notifications' slot
 export const CH_CARDS: Channel[] = WS_ADD ? ['workspace', 'push', 'desktop', 'email'] : WS_REPLACE ? ['desktop', 'push', 'email'] : ['push', 'desktop', 'email']
 // Mobile notifications (PM, 2026-11-18): title 30 and content 750, full- or half-width alike. SMS: 534 half-width
 // characters, or 267 as soon as there is any full-width character (see smsMax).
-export const LIM = { sender: 26, title: 30, push: 750, desktop: 70, dTitle: 20, sms: 534, smsWide: 267, subject: 70, body: 5000, mail: 100 * 1024, files: 5, bytes: 10 * 1024 * 1024, name: 50 }
+// wTitle: tNotice's title (study, 2026-11-24)
+export const LIM = { wTitle: 100, sender: 26, title: 30, push: 750, desktop: 70, dTitle: 20, sms: 534, smsWide: 267, subject: 70, body: 5000, mail: 100 * 1024, files: 5, bytes: 10 * 1024 * 1024, name: 50 }
 // SMS length: any full-width character makes the whole SMS full-width: CJK (Chinese, Japanese, Korean), CJK and
 // full-width punctuation (，。「」…), full-width letters and digits. Half-width punctuation such as – ’ … doesn't count.
 export const smsWide = (t: string) => /[\u1100-\u115F\u2E80-\u303F\u3040-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFE30-\uFE4F\uFF00-\uFF60\uFFE0-\uFFE6]/.test(t)
@@ -67,6 +68,8 @@ export interface Row {
   id: string; sender: string; tpl: string | null; title: string; content: string; smsText?: string
   // Desktop notifications has its own text; on a message that also uses Mobile notifications, title/content above are the device text
   desk?: { sender: string; title: string; content: string } | null
+  // tNotice's own text (study, 2026-11-24)
+  ws?: { title: string; content: string } | null
   channels: Channel[]; sms: boolean; status: Status; created: string; sched: string | null
   total: number; ok: number; creator: string; aud: [string, string][]; email?: EmailBody | null
   // who last changed it (edited, resent, sent for approval again, canceled); the creator until someone does (2026-11-19)

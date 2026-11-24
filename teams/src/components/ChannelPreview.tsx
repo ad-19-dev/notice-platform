@@ -3,10 +3,10 @@
 // and a simple email layout. Every word comes in as a prop (plus `zh`).
 import * as React from 'react'
 import { cn } from '@qijenchen/design-system'
-import { Mail, MessageSquareText, Monitor, Smartphone } from 'lucide-react'
+import { Mail, Megaphone, MessageSquareText, Monitor, Smartphone } from 'lucide-react'
 
-export type PreviewChannel = 'push' | 'desktop' | 'sms' | 'email'
-export interface PreviewMessage { sender: string; title: string; content: string; smsText: string; subject: string; html: string }
+export type PreviewChannel = 'push' | 'desktop' | 'sms' | 'email' | 'workspace'
+export interface PreviewMessage { sender: string; title: string; content: string; smsText: string; subject: string; html: string; wTitle?: string; wHtml?: string }
 
 const Placeholder = ({ children }: { children: React.ReactNode }) => <span className="text-fg-muted">{children}</span>
 
@@ -28,6 +28,14 @@ export function ChannelPreview({ ch, msg, zh }: { ch: PreviewChannel; msg: Previ
       {msg.sender ? <span className="text-caption text-fg-secondary">{msg.sender}</span> : null}
       <span className="text-body font-semibold">{msg.title || <Placeholder>{T('Title', '標題')}</Placeholder>}</span>
       <span className={cn('whitespace-pre-wrap text-body', ch === 'push' ? 'line-clamp-4' : 'line-clamp-3')}>{msg.content || <Placeholder>{T('Content', '內容')}</Placeholder>}</span>
+    </div>
+  )
+  // tNotice (study): the notice as it opens in tNotice, its title above the formatted content
+  if (ch === 'workspace') return (
+    <div className={cn(card, 'max-w-[560px] gap-2')}>
+      <Head icon={Megaphone} name="tNotice" when={T('now', '現在')} />
+      <span className="text-h6 font-bold">{msg.wTitle || <Placeholder>{T('Title', '標題')}</Placeholder>}</span>
+      <div className="mail-html max-h-[260px] overflow-auto text-body" dangerouslySetInnerHTML={{ __html: msg.wHtml || '<p style="color:#98a1b0">' + T('Content', '內容') + '</p>' }} />
     </div>
   )
   if (ch === 'sms') return (

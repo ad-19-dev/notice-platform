@@ -19,9 +19,10 @@ import {
 } from '../../lib/data'
 import {
   SENDER_RE, approval, effEmailMode, emailTooBig, hasNotif, multiPeople, noNumber, reachNote, smsCoverText, smsOn, smsPhones, stepOk, unresolved,
-  notCovered, type Compose, type CoverCh, type Errs, type NotCovered, type Reach,
+  notCovered, wsOn, type Compose, type CoverCh, type Errs, type NotCovered, type Reach,
 } from '../../lib/compose'
 import { useApp } from '../../lib/store'
+import { WS_REPLACE } from '../../lib/variant'
 import { L, P, joinL, niceDT } from '../../lib/i18n'
 import { Banner, CHN, ChIcons, ErrText, FmtChips, FormatBlock, FormField, IconBox, KV, Meter, PAvatar, Section, Two, personVal } from '../../components/ui'
 import { RecvInput, riKey } from '../../components/RecvInput'
@@ -374,6 +375,8 @@ function Step2({ m, e }: { m: SendCtl; e: Errs }) {
     <Section title={c.only ? L('Edit content', '編輯內容') : L('Message details', '訊息詳情')} sub={c.only ? L('Changes apply to ' + CHN[c.only].name + ' only. Audiences and other channels stay the same.', '只會改到 ' + CHN[c.only].name + '，收件人和其他通道不變。') : L('Compose the message title and body to be sent to your audience.', '撰寫要傳送給收件人的訊息標題和內容。')}>
       <div className="flex flex-col gap-[calc(var(--layout-space-loose)*2)]">
         {c.only ? null : <TplChoice m={m} />}
+        {/* tNotice first, as in step 1 (study, 2026-11-24) */}
+        {wsOn(c) ? <WorkspaceBlock m={m} e={e} show={show} /> : null}
         {c.ch.push ? (
           <FormatBlock title={CHN.push.name} icon={CHN.push.icon}>
             {noNotif}
@@ -397,7 +400,7 @@ function Step2({ m, e }: { m: SendCtl; e: Errs }) {
             </FormField>
           </FormatBlock>
         ) : null}
-        {c.ch.desktop ? (
+        {c.ch.desktop && !WS_REPLACE ? (
           <FormatBlock title={CHN.desktop.name} icon={CHN.desktop.icon}>
             {c.ch.push ? null : noNotif}
             <FormField id="f-dsender" label={L('Sender (Optional)', '寄件人（選填）')} count={c.dSender.length + ' / ' + LIM.sender} over={c.dSender.length > LIM.sender} error={edSender}>
@@ -414,6 +417,22 @@ function Step2({ m, e }: { m: SendCtl; e: Errs }) {
         {c.ch.email ? <EmailBlock m={m} e={e} show={show} /> : null}
       </div>
     </Section>
+  )
+}
+
+// tNotice (study, 2026-11-24): a title and formatted content, read in tNotice like a page, so no sender and no short limits
+function WorkspaceBlock({ m, e, show }: { m: SendCtl; e: Errs; show: (k: keyof Errs, v: string, n: number) => string }) {
+  const c = m.s.c, tried2 = !!(c.tried || {})[2], k: Channel = WS_REPLACE ? 'desktop' : 'workspace'
+  const eTitle = show('wtitle', c.wTitle, LIM.wTitle), eBody = e.wbody && tried2 ? e.wbody : ''
+  return (
+    <FormatBlock title={CHN[k].name} icon={CHN[k].icon}>
+      <FormField id="f-wtitle" label={L('Title', '標題')} required count={c.wTitle.length + ' / ' + LIM.wTitle} over={c.wTitle.length > LIM.wTitle} error={eTitle}>
+        <Input id="f-wtitle" value={c.wTitle} error={!!eTitle} onChange={ev => m.setC({ wTitle: ev.target.value })} />
+      </FormField>
+      <FormField id="f-wbody" label={L('Content', '內容')} required hint={L('Supports text, tables, and images.', '支援文字、表格、圖片。')} error={eBody}>
+        <RichText id="f-wbody" seedKey={'ws-' + c.htmlKey} html={c.wHtml} label={L('Content', '內容')} error={!!eBody} onInput={(h, t) => m.setC({ wHtml: h, wText: t.trim() ? t : '' })} />
+      </FormField>
+    </FormatBlock>
   )
 }
 
@@ -450,19 +469,21 @@ function RvRow({ icon, k, v, q, warn, edit }: { icon: typeof Mail; k: string; v:
 
 // what each audience will see, on a close-to-real device, one channel at a time
 function Preview({ c, counts }: { c: Compose; counts: Partial<Record<PreviewChannel, number>> }) {
-  const chs = (['push', 'desktop', 'sms', 'email'] as PreviewChannel[]).filter(k => c.ch[k])
+  // tNotice first (study): its own preview, also in Desktop notifications' slot in ?ch=replace
+  const chs = ([...(wsOn(c) ? ['workspace'] : []), 'push', ...(WS_REPLACE ? [] : ['desktop']), 'sms', 'email'] as PreviewChannel[]).filter(k => k === 'workspace' || c.ch[k])
   const [cur, setCur] = React.useState<PreviewChannel>(chs[0])
   const k = chs.indexOf(cur) >= 0 ? cur : chs[0]
   if (!k) return null
-  const d = k === 'desktop', msg = { sender: (d ? c.dSender : c.sender).trim(), title: d ? c.dTitle.trim() : c.title.trim(), content: (d ? c.dContent : c.content).trim(), smsText: c.smsText.trim(), subject: c.subject.trim(), html: cleanHtml(c.html) }
+  const d = k === 'desktop', msg = { sender: (d ? c.dSender : c.sender).trim(), title: d ? c.dTitle.trim() : c.title.trim(), content: (d ? c.dContent : c.content).trim(), smsText: c.smsText.trim(), subject: c.subject.trim(), html: cleanHtml(c.html), wTitle: c.wTitle.trim(), wHtml: cleanHtml(c.wHtml) }
+  const nameOf = (x: PreviewChannel) => x === 'sms' ? 'SMS' : x === 'workspace' ? CHN[WS_REPLACE ? 'desktop' : 'workspace'].name : CHN[x].name
   return (
     <div className="flex flex-col gap-[var(--layout-space-tight)] rounded-md border border-divider p-[var(--layout-space-tight)]">
       <div className="flex flex-wrap items-center justify-end gap-2">
         {chs.length > 1 ? (
           <SegmentedControl size="sm" value={k} onValueChange={v => v && setCur(v as PreviewChannel)} aria-label={L('Preview channel', '預覽通道')}>
-            {chs.map(x => <SegmentedControlItem key={x} value={x}>{x === 'sms' ? 'SMS' : CHN[x].name}</SegmentedControlItem>)}
+            {chs.map(x => <SegmentedControlItem key={x} value={x}>{nameOf(x)}</SegmentedControlItem>)}
           </SegmentedControl>
-        ) : <span className="text-body text-fg-secondary">{CHN[k].name}</span>}
+        ) : <span className="text-body text-fg-secondary">{nameOf(k)}</span>}
       </div>
       <div className="rounded-md bg-neutral-1 p-[var(--layout-space-loose)]"><ChannelPreview ch={k} msg={msg} zh={L('en', 'zh') === 'zh'} /></div>
     </div>
@@ -474,7 +495,7 @@ function Step3({ m, e }: { m: SendCtl; e: Errs }) {
   const schedD = fromIso(c.schedAt), nowD = new Date(), schedErr = (e.sched && (tried[3] || c.schedAt)) ? e.sched : ''
   const rows: React.ReactNode[] = []
   // the audience of each channel sits with its preview
-  const counts: Partial<Record<PreviewChannel, number>> = { push: rc.push, sms: rc.smsable + rc.extP, desktop: rc.desktop, email: rc.email }
+  const counts: Partial<Record<PreviewChannel, number>> = { push: rc.push, sms: rc.smsable + rc.extP, desktop: rc.desktop, email: rc.email, workspace: rc.workspace }
   const tomorrow9 = toIso(new Date(nowD.getFullYear(), nowD.getMonth(), nowD.getDate() + 1, 9, 0))
   const opts = [
     ['now', Zap, L('Send now', '立即傳送'), undefined],

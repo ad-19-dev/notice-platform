@@ -5,9 +5,10 @@ import {
   type Channel, type Group, type ListKind, type Match, type Row, type Status, type Tag, type Template,
 } from '../../lib/data'
 import {
-  approval, blankCompose, effEmailMode, errs, hasNotif, msgErr, multiPeople, reach, recvFlat, seedEmail, selChs, smsOn,
+  approval, blankCompose, effEmailMode, errs, hasNotif, msgErr, multiPeople, reach, recvFlat, seedEmail, selChs, smsOn, wsOn,
   stepOk, unresolved, type Compose,
 } from '../../lib/compose'
+import { WS_REPLACE } from '../../lib/variant'
 import { flash, getApp, patchRow, setApp } from '../../lib/store'
 import { groupInSpace, rowInSpace, spaceName, spaceTeam, tplInSpace } from '../../lib/teams'
 import { scrollTop } from '../../lib/logic'
@@ -391,14 +392,16 @@ export function makeSendCtl(get: () => SendState, set: (p: Partial<SendState> | 
       const c = get().c, now = new Date(), rc = m.reach(), hasN = hasNotif(c)
       const schedD = c.sendMode === 'schedule' ? fromIso(c.schedAt) : null, em = m.emailOut()
       const channels = CH_ORDER.filter(k => k !== 'sms' && c.ch[k])
+      // tNotice study: Desktop notifications' own text only when it is Desktop notifications; tNotice keeps its own
+      const desk = c.ch.desktop && !WS_REPLACE, ws = wsOn(c) ? { title: c.wTitle.trim(), content: htmlToText(cleanHtml(c.wHtml)) } : null
       const why: string[] = []
       if (c.ch.push) why.push('app unregistered')
-      if (c.ch.desktop) why.push('no desktop agent')
+      if (c.ch.desktop && !WS_REPLACE) why.push('no desktop agent')
       const reason = why.length ? why.join(' and ').replace(/^./, x => x.toUpperCase()) : 'Not delivered' // stored in English; shown through tx()
       const base: Partial<Row> = {
-        sender: c.ch.push ? c.sender.trim() : c.ch.desktop ? c.dSender.trim() : '', tpl: c.tplId, team: c.team,
-        title: c.ch.push ? c.title.trim() : c.ch.desktop ? c.dTitle.trim() : (em as any).subject, content: c.ch.push ? c.content.trim() : c.ch.desktop ? c.dContent.trim() : htmlToText((em as any).html),
-        desk: c.ch.push && c.ch.desktop ? { sender: c.dSender.trim(), title: c.dTitle.trim(), content: c.dContent.trim() } : null,
+        sender: c.ch.push ? c.sender.trim() : desk ? c.dSender.trim() : '', tpl: c.tplId, team: c.team,
+        title: c.ch.push ? c.title.trim() : desk ? c.dTitle.trim() : ws ? ws.title : (em as any).subject, content: c.ch.push ? c.content.trim() : desk ? c.dContent.trim() : ws ? ws.content : htmlToText((em as any).html),
+        desk: c.ch.push && desk ? { sender: c.dSender.trim(), title: c.dTitle.trim(), content: c.dContent.trim() } : null, ws,
         smsText: smsOn(c) ? c.smsText.trim() : '', channels, sms: smsOn(c), email: em,
         bypass: smsOn(c) && c.urgent ? { by: ME, at: fmtDT(now), reason: c.urgentReason.trim() } : null,
         total: rc.total, ok: 0, aud: tagsToAud(c.receivers), fresh: Date.now(), _f: null, err: null, byCh: null,
@@ -417,6 +420,7 @@ export function makeSendCtl(get: () => SendState, set: (p: Partial<SendState> | 
       if (c.ch.push) byCh.push = [rc.push, rc.people]
       if (c.ch.sms) byCh.sms = [rc.sms, rc.extP + (c.ch.push ? rc.noDev : 0)]
       if (c.ch.desktop) byCh.desktop = [rc.desktop, rc.people]
+      if (c.ch.workspace) byCh.workspace = [rc.workspace, rc.people]
       if (c.ch.email) byCh.email = [rc.email, rc.total]
       setTimeout(() => patchRow(id, { ok: Math.round(rc.reachable * 0.55) }), 1400)
       setTimeout(() => patchRow(id, { status: 'sent', ok: rc.reachable, byCh }), 3000)
