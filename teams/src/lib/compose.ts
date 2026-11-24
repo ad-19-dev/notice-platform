@@ -4,6 +4,7 @@ import {
   smsMax, smsWide, tplHasEmail, tplHasNotif, type Channel, type Group, type Person, type Tag, type Template,
 } from './data'
 import { L, P, joinL } from './i18n'
+import { WS_REPLACE } from './variant'
 
 export interface Att { id: string; name: string; size: number }
 export interface Compose {
@@ -44,7 +45,7 @@ export function blankCompose(): Compose {
   return {
     mode: 'new', editId: null, only: null, step: 1, maxStep: 1,
     receivers: [], pick: {}, smsCO: {}, smsPP: {},
-    ch: { push: false, desktop: false, email: false, sms: false },
+    ch: { push: false, desktop: false, email: false, sms: false, workspace: false },
     tplId: null, team: null, sender: '', title: '', content: '', smsText: '', dSender: '', dTitle: '', dContent: '',
     emailMode: 'same', subject: '', html: '', bodyText: '', htmlKey: 0, atts: [], attErr: '',
     sendMode: 'now', schedAt: '', urgent: false, urgentReason: '', tried: {}, dirty: false, result: null,
@@ -79,12 +80,13 @@ export function reach(c: Compose, groups: Group[]) {
   const f = recvFlat(c, groups), P = f.people
   const extE = f.ext.filter(x => x.indexOf('@') >= 0).length, extP = f.ext.length - extE
   const phone = (p: Person) => !!(p.co || p.pp), fb = !!(c.ch.sms && c.ch.push)
-  const ok = (p: Person) => (c.ch.push && (p.dev || (fb && phone(p)))) || (c.ch.desktop && p.desk) || c.ch.email
+  // tWorkspace announcement (study): every employee has a tWorkspace account; in ?ch=replace it is the 'desktop' channel
+  const ok = (p: Person) => (c.ch.push && (p.dev || (fb && phone(p)))) || (c.ch.desktop && (WS_REPLACE || p.desk)) || c.ch.email || !!c.ch.workspace
   const unr = P.filter(p => !ok(p)), unrE = c.ch.email ? 0 : extE, unrP = c.ch.sms ? 0 : extP
   const noDev = P.filter(p => !p.dev), smsable = noDev.filter(phone).length, total = P.length + f.ext.length, unrN = unr.length + unrE + unrP
   return {
     flat: f, total, people: P.length, ext: f.ext.length, extE, extP,
-    push: P.length - noDev.length, desktop: P.filter(p => p.desk).length, email: P.length + extE, sms: extP + (c.ch.push ? smsable : 0),
+    push: P.length - noDev.length, desktop: WS_REPLACE ? P.length : P.filter(p => p.desk).length, workspace: P.length, email: P.length + extE, sms: extP + (c.ch.push ? smsable : 0),
     noDev: noDev.length, smsable, unr, unrE, unrP, unrExt: unrE + unrP, unrN, reachable: total - unrN,
     viaEmail: c.ch.email ? 0 : unr.length + unrE,
     viaSms: c.ch.sms ? 0 : unrP + (c.ch.push ? unr.filter(p => !p.dev && phone(p)).length : 0),
@@ -129,7 +131,7 @@ export function errs(c: Compose, groups: Group[]): Errs {
   // 1. Receivers and channels
   if (!c.receivers.length) e.recv = L('Add at least one audience.', '請加入至少一位收件人。')
   const extP = c.receivers.filter(t => isExtPhone(t)).length, extE = c.receivers.filter(t => t.type === 'ext').length - extP
-  if (!c.ch.push && !c.ch.desktop && !c.ch.email) e.ch = L('Pick at least one channel.', '請選擇至少一個通道。')
+  if (!c.ch.push && !c.ch.desktop && !c.ch.email && !c.ch.workspace) e.ch = L('Pick at least one channel.', '請選擇至少一個通道。')
   // SMS fallback on: every audience row needs at least one phone ticked
   if (smsOn(c) && noPhoneRows(c).length) e.phone = L('Choose at least one phone for each audience.', '每一列收件人至少要選一支手機。')
   // an outside contact whose only channel isn't chosen any more (e.g. Email unticked after adding an outside
@@ -251,7 +253,7 @@ export const noPhoneRows = (c: Compose) => c.receivers.filter(t => t.type !== 'e
 // reaches as covered.
 export type CoverSrc = { name?: string; tag: string }
 export type NotCovered = { id: string; p: Person | null; name: string; srcs: CoverSrc[]; reason: string }
-export type CoverCh = 'push' | 'desktop' | 'email'
+export type CoverCh = 'push' | 'desktop' | 'email' | 'workspace'
 export function notCovered(c: Compose, groups: Group[], k: CoverCh): NotCovered[] {
   const src: Record<string, CoverSrc[]> = {}, co: Record<string, boolean> = {}, pp: Record<string, boolean> = {}
   const add = (id: string, s: CoverSrc) => { const l = src[id] || (src[id] = []); if (!l.some(x => x.name === s.name && x.tag === s.tag)) l.push(s) }
@@ -272,13 +274,14 @@ export function notCovered(c: Compose, groups: Group[], k: CoverCh): NotCovered[
     const srcs = src[id]
     if (id.indexOf('x:') === 0) {
       const v = id.slice(2), ph = v.indexOf('@') < 0
+      // outside contacts have no tWorkspace account
       const ok = k === 'email' ? !ph : k === 'push' ? sms && ph : false
       if (!ok) out.push({ id, p: null, name: v, srcs, reason: ph ? L('Phone only', '只有電話') : L('Email only', '只有 Email') })
       return
     }
     const p = PMAP[id]
     if (k === 'push' && !p.dev && !(sms && ((co[id] && (p.co || p.pp)) || (pp[id] && p.pp)))) out.push({ id, p, name: p.en + ' ' + p.zh, srcs, reason: L('App unregistered', 'App 未註冊') })
-    if (k === 'desktop' && !p.desk) out.push({ id, p, name: p.en + ' ' + p.zh, srcs, reason: L('No desktop agent', '沒有桌面程式') })
+    if (k === 'desktop' && !WS_REPLACE && !p.desk) out.push({ id, p, name: p.en + ' ' + p.zh, srcs, reason: L('No desktop agent', '沒有桌面程式') })
   })
   return out
 }

@@ -119,7 +119,7 @@ export function makeSendCtl(get: () => SendState, set: (p: Partial<SendState> | 
     // Edit content: one channel's text on its own screen; saving changes that channel only
     startEditContent(r: Row, k: Channel) {
       m.startCompose('edit', r)
-      m.setC({ only: k, step: 2, maxStep: 2, ch: { push: k === 'push' || k === 'sms', desktop: k === 'desktop', email: k === 'email', sms: k === 'sms' } }, true)
+      m.setC({ only: k, step: 2, maxStep: 2, ch: { push: k === 'push' || k === 'sms', desktop: k === 'desktop', email: k === 'email', sms: k === 'sms', workspace: false } }, true)
     },
     saveContent() {
       const c = get().c, k = c.only!, id = c.editId!, r = app().rows.find(x => x.id === id)!
@@ -216,7 +216,7 @@ export function makeSendCtl(get: () => SendState, set: (p: Partial<SendState> | 
       c.htmlKey = (get().c.htmlKey || 0) + 1
       if (r) {
         // one channel's record (Duplicate, Resend): that channel only, with its own text; otherwise every channel of the row
-        c.ch = only ? { push: only === 'push' || only === 'sms', desktop: only === 'desktop', email: only === 'email', sms: only === 'sms' } : { push: r.channels.indexOf('push') >= 0, desktop: r.channels.indexOf('desktop') >= 0, email: r.channels.indexOf('email') >= 0, sms: !!r.sms }
+        c.ch = only ? { push: only === 'push' || only === 'sms', desktop: only === 'desktop', email: only === 'email', sms: only === 'sms', workspace: false } : { push: r.channels.indexOf('push') >= 0, desktop: r.channels.indexOf('desktop') >= 0, email: r.channels.indexOf('email') >= 0, sms: !!r.sms, workspace: false }
         c.sender = r.sender
         c.tplId = r.tpl || null
         c.smsText = r.smsText || ''

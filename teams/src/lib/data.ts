@@ -12,13 +12,15 @@ export const ICSD = true
 // and the default build; the earlier one-row-per-message list is frozen (build it with `--mode legacy`).
 export const SPLIT = import.meta.env.MODE !== 'legacy'
 // a record's details open in a large dialog (the Detail modal, default since 2026-11-11) instead of the side panel
+import { WS_ADD } from './variant'
 export const MODAL = import.meta.env.MODE !== 'legacy'
 export const ME = 'p01'
 export const SUPERVISOR = 'Jimmy Chen 陳志明'
 
-export type Channel = 'push' | 'desktop' | 'email' | 'sms'
+// workspace: tWorkspace announcement, only in the ?ch=add study (see lib/variant.ts)
+export type Channel = 'push' | 'desktop' | 'email' | 'sms' | 'workspace'
 export const CH_ORDER: Channel[] = ['push', 'desktop', 'email', 'sms']
-export const CH_CARDS: Channel[] = ['push', 'desktop', 'email']
+export const CH_CARDS: Channel[] = WS_ADD ? ['push', 'desktop', 'email', 'workspace'] : ['push', 'desktop', 'email']
 // Mobile notifications (PM, 2026-11-18): title 30 and content 750, full- or half-width alike. SMS: 534 half-width
 // characters, or 267 as soon as there is any full-width character (see smsMax).
 export const LIM = { sender: 26, title: 30, push: 750, desktop: 70, dTitle: 20, sms: 534, smsWide: 267, subject: 70, body: 5000, mail: 100 * 1024, files: 5, bytes: 10 * 1024 * 1024, name: 50 }
@@ -626,6 +628,7 @@ const CH_WHY: Record<Channel, string[]> = {
   desktop: ['Desktop agent not installed', 'Desktop agent offline for 7+ days'],
   sms: ['Number not in service', 'Carrier rejected the message', 'No phone number on file'],
   email: ['Mailbox full (552)', 'Address not found (550)'],
+  workspace: ['No tWorkspace account'],
 }
 const chFailCache: Record<string, Fail[]> = {}
 export function chFailList(r: Row, k: Channel, n: number): Fail[] {

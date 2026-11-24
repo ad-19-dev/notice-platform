@@ -8,6 +8,8 @@ import {
   Field, FieldDescription, FieldError, FieldLabel, ProgressBar, Select, Tag, Tooltip, TooltipContent, TooltipTrigger, cn, useTruncated,
   type CategoricalColor, type PersonData,
 } from '@qijenchen/design-system'
+import { Megaphone } from 'lucide-react'
+import { WS_REPLACE } from '../lib/variant'
 import { AlertTriangle, Ban, Calendar, CalendarX2, CheckCircle2, ChevronDown, CircleX, Hourglass, Filter, Globe, Hash, Mail, MessageSquareText, Monitor, Send, Smartphone, type LucideIcon } from 'lucide-react'
 import type { Channel, Fmt, ListKind, Person, Status } from '../lib/data'
 import { LIST_KINDS } from '../lib/data'
@@ -32,12 +34,15 @@ const SmartphoneMail = React.forwardRef<SVGSVGElement, React.SVGProps<SVGSVGElem
     </svg>
   )
 }) as unknown as LucideIcon
-const CH_ICON: Record<Channel, LucideIcon> = { push: Smartphone, desktop: Monitor, email: Mail, sms: SmartphoneMail }
+const CH_ICON: Record<Channel, LucideIcon> = { push: Smartphone, desktop: WS_REPLACE ? Megaphone : Monitor, email: Mail, sms: SmartphoneMail, workspace: Megaphone }
+const WS_NAME: [string, string, string, string, string, string] = ['tWorkspace announcement', 'tWorkspace 公告', 'tWorkspace', 'tWorkspace', 'Post an announcement on tWorkspace.', '在 tWorkspace 發布公告。']
 export function chn(k: Channel) {
   const names: Record<Channel, [string, string, string, string, string, string]> = {
     // 2026-11-23: renamed Mobile notifications / Desktop notifications; the app on the phones is still called "Device Notifications"
     push: ['Mobile notifications', 'Mobile notifications', 'Mobile', 'Mobile', 'Push to the "Device Notifications" App on company iPhones, with optional SMS fallback.', '推播到公務 iPhone 上的「Device Notifications」App，可加 SMS 備援。'],
-    desktop: ['Desktop notifications', '桌面通知', 'Desktop', '桌面', 'Push to the company Windows PCs.', '推播到公司的 Windows 電腦。'],
+    // tWorkspace announcement study (lib/variant.ts): ?ch=replace puts it in Desktop notifications' place, ?ch=add adds it
+    desktop: WS_REPLACE ? WS_NAME : ['Desktop notifications', '桌面通知', 'Desktop', '桌面', 'Push to the company Windows PCs.', '推播到公司的 Windows 電腦。'],
+    workspace: WS_NAME,
     email: ['Email', 'Email', 'Email', 'Email', 'Company mailbox, with formatting and files.', '寄到公司信箱，可加格式和附件。'],
     sms: ['Mobile notifications (SMS)', 'Mobile notifications（SMS）', 'SMS', 'SMS', '', ''],
   }

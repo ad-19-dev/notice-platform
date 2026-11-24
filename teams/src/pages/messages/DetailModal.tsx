@@ -189,7 +189,7 @@ function DetailModalBody({ m, x, close, onDirty, resend }: { m: SendCtl; x: Rec;
   // Batch import: the send flow's dialog, working on this list (handed over before, read back as it adds)
   const importing = React.useRef(false)
   const fits = (x: RTag) => x.type !== 'ext' || (isExtPhone(x) ? k === 'sms' : k === 'email')
-  const openImport = () => { importing.current = true; m.setC({ receivers: tags, ch: { push: k === 'push' || k === 'sms', desktop: k === 'desktop', email: k === 'email', sms: k === 'sms' } }, true); m.openImport() }
+  const openImport = () => { importing.current = true; m.setC({ receivers: tags, ch: { push: k === 'push' || k === 'sms', desktop: k === 'desktop', email: k === 'email', sms: k === 'sms', workspace: false } }, true); m.openImport() }
   React.useEffect(() => {
     if (!importing.current) return
     const got = m.s.c.receivers, keep = got.filter(fits)

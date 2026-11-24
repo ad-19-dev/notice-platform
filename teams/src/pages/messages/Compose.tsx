@@ -188,7 +188,7 @@ function ChCard({ m, k }: { m: SendCtl; k: Channel }) {
     <label htmlFor={id} className={cn('flex cursor-pointer flex-col gap-3 rounded-lg border p-[var(--layout-space-tight)] transition-colors', on ? 'border-primary bg-primary-subtle/40' : 'border-border hover:border-border-hover')}>
       <span className="flex items-start gap-3">
         <IconBox icon={meta.icon} tone={on ? 'info' : 'neutral'} />
-        <Two a={meta.name} b={k === 'push' ? <>{L('Push to the ', '推播到公務 iPhone 上的')}<span className="font-medium">{L('"Device Notifications" App', '「Device Notifications」App')}</span>{L(' on company iPhones, with optional SMS fallback.', '，可加 SMS 備援。')}</> : meta.desc} strong className="flex-1 [&>span:first-child]:font-semibold [&>span:last-child]:whitespace-normal" />
+        <Two a={meta.name} b={k === 'push' ? <>{L('Push to the ', '推播到公務 iPhone 上的')}<span className="font-medium">{L('"Device Notifications" App', '「Device Notifications」App')}</span>{L(' on company iPhones, with optional SMS fallback.', '，可加 SMS 備援。')}</> : meta.desc} strong className="flex-1 [&>span:first-child]:font-semibold [&>span:first-child]:whitespace-normal [&>span:last-child]:whitespace-normal" />
         <Checkbox id={id} checked={on} onCheckedChange={() => m.pickChannel(k)} aria-label={meta.name} />
       </span>
     </label>
@@ -199,12 +199,12 @@ function ChCard({ m, k }: { m: SendCtl; k: Channel }) {
 // then Message Coverage by Channel, which needs both.
 function Step1({ m, e }: { m: SendCtl; e: Errs }) {
   const app = useApp(), s = m.s, c = s.c, tried = c.tried || {}, rc = m.reach(), total = rc.total, hasR = c.receivers.length > 0
-  const ap = approval(c), sms = smsOn(c), noNum = noNumber(c), anyCh = c.ch.push || c.ch.desktop || c.ch.email
+  const ap = approval(c), sms = smsOn(c), noNum = noNumber(c), anyCh = c.ch.push || c.ch.desktop || c.ch.email || !!c.ch.workspace
   return (
     <>
       <Section title={L('Channels', '通道')}>
         <div className="flex flex-col gap-[var(--layout-space-tight)]">
-          <div className="grid gap-[var(--layout-space-tight)] md:grid-cols-3">{CH_CARDS.map(k => <ChCard key={k} m={m} k={k} />)}</div>
+          <div className={cn('grid gap-[var(--layout-space-tight)]', CH_CARDS.length > 3 ? 'md:grid-cols-2 lg:grid-cols-4' : 'md:grid-cols-3')}>{CH_CARDS.map(k => <ChCard key={k} m={m} k={k} />)}</div>
           {c.ch.push ? (
             // Mobile notifications' delivery method: one of two, SMS fallback being the second (2026-11-11)
             // option B (2026-11-11): a light grey frame under the cards; its title and the option names semibold
@@ -287,6 +287,7 @@ function ReachByChannel({ m, rc }: { m: SendCtl; rc: Reach }) {
           {c.ch.push ? line('push') : null}
           {c.ch.desktop ? line('desktop') : null}
           {c.ch.email ? line('email') : null}
+          {c.ch.workspace ? line('workspace') : null}
         </div>
       ) : (
         <div className="flex flex-wrap items-center gap-3 rounded-md border border-divider px-3 py-2">
