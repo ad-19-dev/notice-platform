@@ -13,6 +13,7 @@ import {
   Separator, Tabs, TabsList, TabsTrigger, Toaster, Tooltip, TooltipContent, TooltipTrigger, Avatar, cn, toast, useIsNarrowViewport,
 } from '@qijenchen/design-system'
 import { ArrowLeft, CheckCheck, MailOpen, PanelLeft, Paperclip, Search, SearchX, SlidersHorizontal, type LucideIcon } from 'lucide-react'
+import './tnotice.css'
 import { NOTICES, TODAY, YESTERDAY, srcById, type Notice } from './data'
 
 type Show = 'all' | 'unread'
@@ -22,14 +23,13 @@ type When = 'any' | 'today' | 'week' | 'month'
 // one-line toasts, no description (as in MNP)
 const say = (title: string) => toast({ variant: 'success', title })
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const day = (at: string) => at.slice(0, 10)
 const dateOf = (at: string) => { const [y, m, d] = day(at).split('/').map(Number); return new Date(y, m - 1, d) }
 const daysAgo = (at: string) => Math.round((dateOf(TODAY).getTime() - dateOf(at).getTime()) / 864e5)
 // in the list: the time today, "Yesterday", then the date
 const shortWhen = (at: string) => day(at) === TODAY ? at.slice(11) : day(at) === YESTERDAY ? 'Yesterday' : MON[+at.slice(5, 7) - 1] + ' ' + +at.slice(8, 10)
-// in the open notice: weekday, date and time
-const longWhen = (at: string) => { const d = dateOf(at); return DOW[d.getDay()] + ', ' + MON[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear() + ' ' + at.slice(11) }
+// in the open notice: 2026/11/20 18:30 (2026-11-24)
+const longWhen = (at: string) => at
 // the list is grouped by when it arrived
 function bucket(at: string) {
   if (day(at) === TODAY) return 'Today'
@@ -39,7 +39,8 @@ function bucket(at: string) {
   return MON[+at.slice(5, 7) - 1] + ' ' + at.slice(0, 4)
 }
 const inWhen = (at: string, w: When) => w === 'any' ? true : w === 'today' ? day(at) === TODAY : daysAgo(at) < (w === 'week' ? 7 : 30)
-const textOf = (html: string) => html.replace(/<li>/g, ' · ').replace(/<\/(p|li|ul|ol)>/g, ' ').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim()
+// the list's summary: pictures and their captions left out, a space after every block (paragraphs, headings, cells)
+const textOf = (html: string) => html.replace(/<figure[\s\S]*?<\/figure>/g, ' ').replace(/<li>/g, ' · ').replace(/<\/(p|li|ul|ol|h[1-6]|td|th|tr|blockquote|table)>/g, ' ').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim()
 const fmtSize = (b: number) => b >= 1e6 ? (b / 1e6).toFixed(1) + ' MB' : Math.round(b / 1e3) + ' KB'
 
 function SourceAvatar({ id, size = 32 }: { id: string; size?: number }) {
@@ -102,8 +103,8 @@ export default function Inbox() {
           </TabsList>
         </Tabs>
       }>
-        {/* DS header title: text-body-lg font-medium (header-canonical §5) */}
-        <span className="min-w-0 flex-1 truncate text-body-lg font-medium">tNotice</span>
+        {/* DS header title size (text-body-lg, header-canonical §5), bold (2026-11-24) */}
+        <span className="min-w-0 flex-1 truncate text-body-lg font-bold">tNotice</span>
         {narrow ? null : toggle}
       </ChromeHeader>
       {/* search, then the list's two tools */}
@@ -263,12 +264,13 @@ function Reader({ n, lead, narrow }: { n: Notice; lead: React.ReactNode; narrow:
     <article aria-labelledby="tn-title" className="flex h-full min-h-0 flex-col">
       <ChromeHeader className="bg-surface">
         {lead}
-        {narrow ? null : <span aria-hidden className="min-w-0 flex-1 truncate text-body-lg font-medium" title={n.title}>{n.title}</span>}
+        {narrow ? null : <span aria-hidden className="min-w-0 flex-1 truncate text-body-lg font-bold" title={n.title}>{n.title}</span>}
       </ChromeHeader>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex w-full max-w-[760px] flex-col gap-[var(--layout-space-loose)] px-[var(--layout-space-loose)] py-[var(--layout-space-loose)] pb-[var(--layout-space-bottom)]">
-          <div className="flex flex-col gap-2">
-            <h1 id="tn-title" className="text-h4 font-bold text-foreground">{n.title}</h1>
+        {/* twice the usual top space so the title doesn't sit on the bar's line (2026-11-24) */}
+        <div className="mx-auto flex w-full max-w-[760px] flex-col gap-[var(--layout-space-loose)] px-[var(--layout-space-loose)] pb-[var(--layout-space-bottom)] pt-[calc(var(--layout-space-loose)*2)]">
+          <div className="flex flex-col gap-3">
+            <h1 id="tn-title" className="text-h3 font-bold text-foreground">{n.title}</h1>
             {/* sender and send time on one line, split by a divider; a small avatar beside the sender */}
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body text-fg-secondary">
               <span className="inline-flex min-w-0 items-center gap-1.5">
@@ -279,7 +281,7 @@ function Reader({ n, lead, narrow }: { n: Notice; lead: React.ReactNode; narrow:
               <span className="tabular-nums">{longWhen(n.at)}</span>
             </div>
           </div>
-          <div className="mail-html text-body-lg leading-relaxed text-foreground" dangerouslySetInnerHTML={{ __html: n.html }} />
+          <div className="mail-html tn-rich text-body-lg leading-relaxed text-foreground" dangerouslySetInnerHTML={{ __html: n.html }} />
           {n.atts?.length ? (
             <div className="flex flex-col gap-2">
               <span className="text-body font-semibold">{n.atts.length === 1 ? '1 attachment' : n.atts.length + ' attachments'}</span>
