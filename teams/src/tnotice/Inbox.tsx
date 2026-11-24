@@ -148,7 +148,7 @@ export default function Inbox() {
   )
 }
 
-// View settings: sort and filter in one menu. The button shows how many filters are on.
+// View settings: sort and filter in one menu. With any filter on, the button shows as pressed (blue), no count (2026-11-24).
 function ViewSettings({ sort, setSort, when, setWhen, atts, setAtts, n, reset }: {
   sort: Sort; setSort: (s: Sort) => void; when: When; setWhen: (w: When) => void; atts: boolean; setAtts: (v: boolean) => void; n: number; reset: () => void
 }) {
@@ -157,8 +157,7 @@ function ViewSettings({ sort, setSort, when, setWhen, atts, setAtts, n, reset }:
       <Tooltip>
         <TooltipTrigger asChild>
           <DropdownMenuTrigger asChild>
-            <Button variant="tertiary" size="sm" iconOnly startIcon={SlidersHorizontal} aria-label={'View settings' + (n ? ', ' + n + (n === 1 ? ' filter' : ' filters') + ' on' : '')} pressed={n > 0}
-              badge={n ? <Badge count={n} variant="low" /> : undefined} />
+            <Button variant="tertiary" size="sm" iconOnly startIcon={SlidersHorizontal} aria-label={'View settings' + (n ? ', ' + n + (n === 1 ? ' filter' : ' filters') + ' on' : '')} pressed={n > 0} />
           </DropdownMenuTrigger>
         </TooltipTrigger>
         <TooltipContent>View settings</TooltipContent>
