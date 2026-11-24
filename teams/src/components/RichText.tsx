@@ -4,7 +4,8 @@
 // so typing keeps the caret where it is.
 import * as React from 'react'
 import { Button, ButtonDivider, Input, Popover, PopoverAnchor, PopoverContent, cn } from '@qijenchen/design-system'
-import { Bold, Italic, Link2, List, ListOrdered, RemoveFormatting, Underline } from 'lucide-react'
+import { Bold, Heading, ImagePlus, Italic, Link2, List, ListOrdered, Quote, RemoveFormatting, Table, Underline } from 'lucide-react'
+import './richtext.css'
 import { cleanHtml, escHtml } from '../lib/data'
 import { flash } from '../lib/store'
 import { L } from '../lib/i18n'
@@ -13,9 +14,10 @@ export function MailHtml({ html, className }: { html: string; className?: string
   return <div className={cn('mail-html rounded-md border border-divider bg-surface p-3 text-body', className)} dangerouslySetInnerHTML={{ __html: cleanHtml(html) || '<p class="text-fg-muted">' + L('No email text.', '沒有內文。') + '</p>' }} />
 }
 
-export function RichText({ id, seedKey, html, onInput, error, placeholder, label, readOnly }: {
+// rich (tNotice, 2026-11-24): also headings, quotes, pictures and tables, styled by richtext.css
+export function RichText({ id, seedKey, html, onInput, error, placeholder, label, readOnly, rich }: {
   id: string; seedKey: string | number; html: string; onInput: (html: string, text: string) => void
-  error?: boolean; placeholder?: string; label: string; readOnly?: boolean
+  error?: boolean; placeholder?: string; label: string; readOnly?: boolean; rich?: boolean
 }) {
   const ref = React.useRef<HTMLDivElement>(null)
   const [fmt, setFmt] = React.useState<Record<string, boolean>>({})
@@ -28,14 +30,15 @@ export function RichText({ id, seedKey, html, onInput, error, placeholder, label
   React.useLayoutEffect(() => {
     if (ref.current && seeded.current !== seedKey) { ref.current.innerHTML = html; seeded.current = seedKey; setEmpty(!(ref.current.innerText || '').trim()) }
   })
-  if (readOnly) return <MailHtml html={html} />
+  const file = React.useRef<HTMLInputElement>(null), pos = React.useRef<Range | null>(null)
+  if (readOnly) return <MailHtml html={html} className={rich ? 'tn-rich' : undefined} />
 
   const commit = () => { const el = ref.current; if (!el) return; const t = (el.innerText || '').replace(/ /g, ' '); setEmpty(!t.trim()); onInput(el.innerHTML, t) }
   const sync = () => {
     const q = (c: string) => { try { return document.queryCommandState(c) } catch { return false } }
     const sel = window.getSelection(), node = sel && sel.anchorNode
     const elx = node ? (node.nodeType === 1 ? node as Element : node.parentElement) : null
-    const f = { bold: q('bold'), italic: q('italic'), underline: q('underline'), ul: q('insertUnorderedList'), ol: q('insertOrderedList'), link: !!(elx && elx.closest('[data-rte] a')) }
+    const f = { bold: q('bold'), italic: q('italic'), underline: q('underline'), ul: q('insertUnorderedList'), ol: q('insertOrderedList'), link: !!(elx && elx.closest('[data-rte] a')), h: !!(elx && elx.closest('[data-rte] h3')), quote: !!(elx && elx.closest('[data-rte] blockquote')) }
     if (Object.keys(f).some(k => (f as any)[k] !== !!fmt[k])) setFmt(f)
   }
   const cmd = (c: string) => {
@@ -72,6 +75,23 @@ export function RichText({ id, seedKey, html, onInput, error, placeholder, label
   }
   const unlink = () => { if (restore()) document.execCommand('unlink', false); setLink(null); commit() }
   const hold = (e: React.MouseEvent) => e.preventDefault()
+  // rich: a heading or a quote toggles the paragraph's block; a picture or a table goes in where the caret is
+  const block = (tag: 'h3' | 'blockquote', on: boolean) => { const el = ref.current; if (!el) return; if (document.activeElement !== el) el.focus(); document.execCommand('formatBlock', false, on ? 'p' : tag); commit(); sync() }
+  const keep = () => { const el = ref.current, sel = window.getSelection(); pos.current = el && sel && sel.rangeCount && el.contains(sel.getRangeAt(0).commonAncestorContainer) ? sel.getRangeAt(0).cloneRange() : null }
+  const put = (h: string) => {
+    const el = ref.current, sel = window.getSelection(); if (!el || !sel) return
+    el.focus()
+    if (pos.current) { sel.removeAllRanges(); sel.addRange(pos.current) } else { const r = document.createRange(); r.selectNodeContents(el); r.collapse(false); sel.removeAllRanges(); sel.addRange(r) }
+    document.execCommand('insertHTML', false, h); commit(); sync()
+  }
+  const addImage = (f: File | undefined) => {
+    if (!f) return
+    if (!/^image\//.test(f.type)) { flash(L('Pick a picture file', '請選擇圖片檔'), 'err'); return }
+    const rd = new FileReader()
+    rd.onload = () => put('<figure><img src="' + rd.result + '" alt="' + escHtml(f.name.replace(/\.[^.]+$/, '')) + '" /></figure><p><br></p>')
+    rd.readAsDataURL(f)
+  }
+  const addTable = () => put('<table><thead><tr><th>' + L('Header', '標題') + '</th><th>' + L('Header', '標題') + '</th></tr></thead><tbody><tr><td><br></td><td><br></td></tr><tr><td><br></td><td><br></td></tr></tbody></table><p><br></p>')
   const tb = (c: string, label: string, Icon: typeof Bold, on?: boolean) => (
     <Button variant="text" size="sm" iconOnly startIcon={Icon} aria-label={label} pressed={!!on} onMouseDown={hold} onClick={() => cmd(c)} />
   )
@@ -101,16 +121,27 @@ export function RichText({ id, seedKey, html, onInput, error, placeholder, label
           </PopoverContent>
         </Popover>
         <ButtonDivider />
+        {rich ? <>
+          <Button variant="text" size="sm" iconOnly startIcon={Heading} aria-label={L('Heading', '標題')} pressed={!!fmt.h} onMouseDown={hold} onClick={() => block('h3', !!fmt.h)} />
+          <Button variant="text" size="sm" iconOnly startIcon={Quote} aria-label={L('Quote', '引言')} pressed={!!fmt.quote} onMouseDown={hold} onClick={() => block('blockquote', !!fmt.quote)} />
+          <ButtonDivider />
+        </> : null}
         {tb('insertUnorderedList', L('Bulleted list', '項目符號'), List, fmt.ul)}
         {tb('insertOrderedList', L('Numbered list', '編號清單'), ListOrdered, fmt.ol)}
         <ButtonDivider />
+        {rich ? <>
+          <Button variant="text" size="sm" iconOnly startIcon={ImagePlus} aria-label={L('Insert picture', '插入圖片')} onMouseDown={e => { hold(e); keep() }} onClick={() => file.current?.click()} />
+          <Button variant="text" size="sm" iconOnly startIcon={Table} aria-label={L('Insert table', '插入表格')} onMouseDown={e => { hold(e); keep() }} onClick={addTable} />
+          <input ref={file} type="file" accept="image/*" hidden onChange={e => { addImage(e.target.files?.[0]); e.target.value = '' }} />
+          <ButtonDivider />
+        </> : null}
         {tb('removeFormat', L('Clear formatting', '清除格式'), RemoveFormatting, false)}
       </div>
       <div className="relative">
         {empty ? <div className="pointer-events-none absolute left-3 top-2.5 text-body text-fg-muted" aria-hidden>{placeholder}</div> : null}
         <div
           ref={ref} id={id} data-rte contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label={label} aria-invalid={error || undefined}
-          className="mail-html min-h-48 px-3 py-2 text-body outline-none"
+          className={cn('mail-html min-h-48 px-3 py-2 text-body outline-none', rich && 'tn-rich max-h-[520px] overflow-y-auto')}
           onInput={commit} onKeyUp={sync} onMouseUp={sync}
           onPaste={e => { const t = e.clipboardData.getData('text/plain'); e.preventDefault(); document.execCommand('insertText', false, t) }}
         />

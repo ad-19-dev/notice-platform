@@ -357,7 +357,7 @@ export function makeSendCtl(get: () => SendState, set: (p: Partial<SendState> | 
 
     // ---------- templates ----------
     askTemplate(t: Template) {
-      const c = get().c, has = (c.title + c.content + c.dTitle + c.dContent + c.smsText + c.subject + c.bodyText).trim()
+      const c = get().c, has = (c.title + c.content + c.dTitle + c.dContent + c.smsText + c.subject + c.bodyText + c.wTitle + c.wText).trim()
       if (!has || c.tplId === t.id) { m.applyTemplate(t); return }
       set({ tp: null, cf: { title: L('Replace your text?', '要取代目前的內容嗎？'), text: L('“' + t.name + '” will replace what you’ve written. Audiences and channels stay the same.', '「' + t.name + '」會取代你寫的內容，收件人和通道不變。'), icon: LayoutTemplate, tone: 'warn', cancel: L('Cancel', '取消'), ok: L('Replace', '取代'), run: () => m.applyTemplate(t) } })
     },
@@ -365,7 +365,9 @@ export function makeSendCtl(get: () => SendState, set: (p: Partial<SendState> | 
       const c = get().c, own = tplHasEmail(t)
       const sub = own ? t.email.subject || '' : (t.title || ''), body = own ? t.email.html || '' : textToHtml(t.content)
       const d = tplDesk(t)
-      m.setC({ tplId: t.id, sender: t.sender || c.sender, title: t.title || '', content: t.content || '', dSender: d.sender || c.dSender, dTitle: d.title, dContent: d.content, smsText: t.sms || '', emailMode: own ? 'own' : 'same', ...seedEmail(c, sub, body) })
+      // tNotice (study): filled from the template's email subject and formatted body (templates have no tNotice text of their own)
+      const ws = wsOn(c) ? { wTitle: sub, wHtml: body, wText: htmlToText(body) } : {}
+      m.setC({ tplId: t.id, sender: t.sender || c.sender, title: t.title || '', content: t.content || '', dSender: d.sender || c.dSender, dTitle: d.title, dContent: d.content, smsText: t.sms || '', emailMode: own ? 'own' : 'same', ...seedEmail(c, sub, body), ...ws })
       set({ tp: null, cf: null })
       if (!quiet) flash(L('Template applied', '已套用模板'), 'ok')
     },

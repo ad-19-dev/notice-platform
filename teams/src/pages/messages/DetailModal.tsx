@@ -253,8 +253,8 @@ function DetailModalBody({ m, x, close, onDirty, resend }: { m: SendCtl; x: Rec;
                 <Input id="dm-wtitle" mode={mode} value={v.wTitle} error={!!show('wTitle')} onChange={ev => set({ wTitle: ev.target.value })} />
               </FormField>
               <FormField id="dm-wbody" label={L('Content', '內容')} required={edit} error={show('wBody')}>
-                {edit ? <RichText id="dm-wbody" seedKey={'dmw-' + r.id + '-' + seed} html={v.wHtml} label={L('Content', '內容')} error={!!show('wBody')} onInput={(h, tx) => set({ wHtml: h, wText: tx })} />
-                  : <MailHtml html={v.wHtml} className="w-full border-transparent bg-readonly px-[var(--field-px)] py-[var(--field-control-py-md)]" />}
+                {edit ? <RichText id="dm-wbody" rich seedKey={'dmw-' + r.id + '-' + seed} html={v.wHtml} label={L('Content', '內容')} error={!!show('wBody')} onInput={(h, tx) => set({ wHtml: h, wText: tx })} />
+                  : <MailHtml html={v.wHtml} className="tn-rich w-full border-transparent bg-readonly px-[var(--field-px)] py-[var(--field-control-py-md)]" />}
               </FormField>
             </> : null}
             {k === 'desktop' && !ws ? <>

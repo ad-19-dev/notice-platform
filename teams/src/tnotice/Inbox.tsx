@@ -13,7 +13,7 @@ import {
   Separator, Tabs, TabsList, TabsTrigger, Toaster, Tooltip, TooltipContent, TooltipTrigger, Avatar, cn, toast, useIsNarrowViewport,
 } from '@qijenchen/design-system'
 import { ArrowLeft, CheckCheck, MailOpen, PanelLeft, Paperclip, Search, SearchX, SlidersHorizontal, type LucideIcon } from 'lucide-react'
-import './tnotice.css'
+import '../components/richtext.css'
 import { NOTICES, TODAY, YESTERDAY, srcById, type Notice } from './data'
 
 type Show = 'all' | 'unread'

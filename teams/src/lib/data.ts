@@ -13,6 +13,7 @@ export const ICSD = true
 export const SPLIT = import.meta.env.MODE !== 'legacy'
 // a record's details open in a large dialog (the Detail modal, default since 2026-11-11) instead of the side panel
 import { WS_ADD, WS_REPLACE } from './variant'
+import { IMG_FAMILY, IMG_RELEASE } from '../tnotice/images'
 export const MODAL = import.meta.env.MODE !== 'legacy'
 export const ME = 'p01'
 export const SUPERVISOR = 'Jimmy Chen 陳志明'
@@ -473,7 +474,9 @@ GROUPS.push(
   { id: 'g9', name: 'Project Atlas core', desc: 'People I work with on Project Atlas.', count: 7, updated: '2026/10/18 11:20', creator: 'p01', role: 'Owner' },
 )
 GSEED.g9 = { m: ['p01', 'p02', 'p03', 'p08', 'p10', 'p17', 'p22'], fill: [], col: [['p01', 'Owner']] }
-const TPL_TEAM: Record<string, string> = { t1: 'tm2', t3: 'tm2', t2: 'tm3', t4: 'tm1', t8: 'tm1', t9: 'tm1', t5: 'tm5', t12: 'tm4' }
+// tNotice study (2026-11-24): a template with a formatted body (picture, table, quote) in UX Team
+if (WS_ADD || WS_REPLACE) TEMPLATES.push({ id: 't13', name: 'Team event announcement', sender: 'UX Team', title: '', content: '', sms: '', email: { mode: 'own', subject: '[Event]: [date], [time]', html: '<figure><img src="' + IMG_FAMILY + '" alt="Event banner" /></figure><p>Join us for <b>[event]</b> on <b>[date]</b> at [place].</p><h3>Program</h3><table><thead><tr><th>Time</th><th>What</th></tr></thead><tbody><tr><td>[time]</td><td>[activity]</td></tr><tr><td>[time]</td><td>[activity]</td></tr></tbody></table><blockquote>Sign up by <u>[deadline]</u> on the <a href="https://tworkspace/ux">UX Team page</a>.</blockquote>' }, shared: [], updated: '2026/11/24 09:00', owner: 'p01' })
+const TPL_TEAM: Record<string, string> = { t1: 'tm2', t3: 'tm2', t2: 'tm3', t4: 'tm1', t8: 'tm1', t9: 'tm1', t5: 'tm5', t12: 'tm4', t13: 'tm4' }
 TEMPLATES.forEach(t => { t.team = TPL_TEAM[t.id] || null })
 const GROUP_TEAM: Record<string, string> = { g1: 'tm2', g2: 'tm1', g3: 'tm1', g4: 'tm3', g6: 'tm4', g7: 'tm5' }
 GROUPS.forEach(g => { g.team = GROUP_TEAM[g.id] || null })
@@ -608,9 +611,9 @@ if (WS_ADD || WS_REPLACE) {
   const k: Channel = WS_ADD ? 'workspace' : 'desktop'
   MINE.push(
     { id: 'm193', sender: '', tpl: null, title: 'Design review topics due Thu', content: 'Please send your topics for next week’s design review by Thu, Nov 27.', channels: [k], sms: false, status: 'sent', created: '2026/11/23 14:10', sched: null, total: 37, ok: 37, creator: 'p01', team: 'tm4', aud: [['g', 'g6']],
-      ws: { title: 'Design review topics due Thu', html: '<p>Please send your topics for next week’s design review by <b>Thu, Nov 27</b>. Add them to the review board with a link to your file and one line on what feedback you need.</p>' } },
+      ws: { title: 'Design review topics due Thu', html: '<p>Please send your topics for next week’s design review by <b>Thu, Nov 27</b>.</p><h3>How to add a topic</h3><ol><li>Open the <a href="https://tworkspace/ux/review-board">review board</a>.</li><li>Add a card with a link to your file.</li><li>Write <i>one line</i> on what feedback you need.</li></ol><h3>Agenda</h3><table><thead><tr><th>Time</th><th>Topic</th><th>Owner</th></tr></thead><tbody><tr><td>14:00</td><td>tNotice inbox</td><td>Grace</td></tr><tr><td>14:30</td><td>Batch import tags</td><td>Kevin</td></tr><tr><td>15:00</td><td>Open slot</td><td>—</td></tr></tbody></table><blockquote>Bring work in progress. Rough is fine; that’s the point.</blockquote>' } },
     { id: 'm194', sender: '', tpl: null, title: 'UX research sessions: volunteers wanted', content: 'We’re testing the new MNP send flow with 6 people who send notices for their team.', channels: [k], sms: false, status: 'scheduled', created: '2026/11/24 09:30', sched: '2026/11/26 10:00', total: 37, ok: 0, creator: 'p01', team: 'tm4', aud: [['g', 'g6']],
-      ws: { title: 'UX research sessions: volunteers wanted', html: '<p>We’re testing the new MNP send flow with 6 people who send notices for their team. Sessions are 45 minutes, on Teams, <b>Dec 2–4</b>.</p><ul><li>No preparation needed</li><li>We’ll record the screen, not your camera</li></ul><p>Reply on the UX Team page if you’d like to join.</p>' } },
+      ws: { title: 'UX research sessions: volunteers wanted', html: '<figure><img src="' + IMG_RELEASE + '" alt="A tWorkspace screen used in the sessions" /><figcaption>What you’ll try: booking a room from a meeting invite.</figcaption></figure><p>We’re testing the new MNP send flow with <b>6 people</b> who send notices for their team. Sessions are 45 minutes, on Teams, <u>Dec 2–4</u>.</p><h3>What to expect</h3><ul><li>No preparation needed</li><li>We’ll record the screen, <i>not</i> your camera</li><li>A NT$500 coffee voucher as thanks</li></ul><p>Reply on the <a href="https://tworkspace/ux">UX Team page</a> if you’d like to join.</p>' } },
   )
 }
 MINE.forEach(r => { if (r.sender === '' && !r.ws) r.sender = 'gywu' })

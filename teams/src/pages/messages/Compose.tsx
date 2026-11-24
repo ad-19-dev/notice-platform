@@ -429,8 +429,8 @@ function WorkspaceBlock({ m, e, show }: { m: SendCtl; e: Errs; show: (k: keyof E
       <FormField id="f-wtitle" label={L('Title', '標題')} required count={c.wTitle.length + ' / ' + LIM.wTitle} over={c.wTitle.length > LIM.wTitle} error={eTitle}>
         <Input id="f-wtitle" value={c.wTitle} error={!!eTitle} onChange={ev => m.setC({ wTitle: ev.target.value })} />
       </FormField>
-      <FormField id="f-wbody" label={L('Content', '內容')} required hint={L('Supports text, tables, and images.', '支援文字、表格、圖片。')} error={eBody}>
-        <RichText id="f-wbody" seedKey={'ws-' + c.htmlKey} html={c.wHtml} label={L('Content', '內容')} error={!!eBody} onInput={(h, t) => m.setC({ wHtml: h, wText: t.trim() ? t : '' })} />
+      <FormField id="f-wbody" label={L('Content', '內容')} required hint={L('Supports headings, quotes, links, lists, tables, and pictures.', '支援標題、引言、連結、清單、表格、圖片。')} error={eBody}>
+        <RichText id="f-wbody" rich seedKey={'ws-' + c.htmlKey} html={c.wHtml} label={L('Content', '內容')} error={!!eBody} onInput={(h, t) => m.setC({ wHtml: h, wText: t.trim() ? t : '' })} />
       </FormField>
     </FormatBlock>
   )
