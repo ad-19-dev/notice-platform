@@ -4,7 +4,7 @@
 // so typing keeps the caret where it is.
 import * as React from 'react'
 import { Button, ButtonDivider, Input, Popover, PopoverAnchor, PopoverContent, cn } from '@qijenchen/design-system'
-import { Bold, Heading, ImagePlus, Italic, Link2, List, ListOrdered, Quote, RemoveFormatting, Table, Underline } from 'lucide-react'
+import { Bold, ImagePlus, Italic, Link2, List, ListOrdered, RemoveFormatting, Table, Underline } from 'lucide-react'
 import './richtext.css'
 import { cleanHtml, escHtml } from '../lib/data'
 import { flash } from '../lib/store'
@@ -14,7 +14,8 @@ export function MailHtml({ html, className }: { html: string; className?: string
   return <div className={cn('mail-html rounded-md border border-divider bg-surface p-3 text-body', className)} dangerouslySetInnerHTML={{ __html: cleanHtml(html) || '<p class="text-fg-muted">' + L('No email text.', '沒有內文。') + '</p>' }} />
 }
 
-// rich (tNotice, 2026-11-24): also headings, quotes, pictures and tables, styled by richtext.css
+// rich (tNotice, 2026-11-24): also pictures and tables, styled by richtext.css (no headings or quotes for now: a
+// heading is a bold line of its own)
 export function RichText({ id, seedKey, html, onInput, error, placeholder, label, readOnly, rich }: {
   id: string; seedKey: string | number; html: string; onInput: (html: string, text: string) => void
   error?: boolean; placeholder?: string; label: string; readOnly?: boolean; rich?: boolean
@@ -38,7 +39,7 @@ export function RichText({ id, seedKey, html, onInput, error, placeholder, label
     const q = (c: string) => { try { return document.queryCommandState(c) } catch { return false } }
     const sel = window.getSelection(), node = sel && sel.anchorNode
     const elx = node ? (node.nodeType === 1 ? node as Element : node.parentElement) : null
-    const f = { bold: q('bold'), italic: q('italic'), underline: q('underline'), ul: q('insertUnorderedList'), ol: q('insertOrderedList'), link: !!(elx && elx.closest('[data-rte] a')), h: !!(elx && elx.closest('[data-rte] h3')), quote: !!(elx && elx.closest('[data-rte] blockquote')) }
+    const f = { bold: q('bold'), italic: q('italic'), underline: q('underline'), ul: q('insertUnorderedList'), ol: q('insertOrderedList'), link: !!(elx && elx.closest('[data-rte] a')) }
     if (Object.keys(f).some(k => (f as any)[k] !== !!fmt[k])) setFmt(f)
   }
   const cmd = (c: string) => {
@@ -75,8 +76,7 @@ export function RichText({ id, seedKey, html, onInput, error, placeholder, label
   }
   const unlink = () => { if (restore()) document.execCommand('unlink', false); setLink(null); commit() }
   const hold = (e: React.MouseEvent) => e.preventDefault()
-  // rich: a heading or a quote toggles the paragraph's block; a picture or a table goes in where the caret is
-  const block = (tag: 'h3' | 'blockquote', on: boolean) => { const el = ref.current; if (!el) return; if (document.activeElement !== el) el.focus(); document.execCommand('formatBlock', false, on ? 'p' : tag); commit(); sync() }
+  // rich: a picture or a table goes in where the caret is
   const keep = () => { const el = ref.current, sel = window.getSelection(); pos.current = el && sel && sel.rangeCount && el.contains(sel.getRangeAt(0).commonAncestorContainer) ? sel.getRangeAt(0).cloneRange() : null }
   const put = (h: string) => {
     const el = ref.current, sel = window.getSelection(); if (!el || !sel) return
@@ -121,11 +121,6 @@ export function RichText({ id, seedKey, html, onInput, error, placeholder, label
           </PopoverContent>
         </Popover>
         <ButtonDivider />
-        {rich ? <>
-          <Button variant="text" size="sm" iconOnly startIcon={Heading} aria-label={L('Heading', '標題')} pressed={!!fmt.h} onMouseDown={hold} onClick={() => block('h3', !!fmt.h)} />
-          <Button variant="text" size="sm" iconOnly startIcon={Quote} aria-label={L('Quote', '引言')} pressed={!!fmt.quote} onMouseDown={hold} onClick={() => block('blockquote', !!fmt.quote)} />
-          <ButtonDivider />
-        </> : null}
         {tb('insertUnorderedList', L('Bulleted list', '項目符號'), List, fmt.ul)}
         {tb('insertOrderedList', L('Numbered list', '編號清單'), ListOrdered, fmt.ol)}
         <ButtonDivider />
