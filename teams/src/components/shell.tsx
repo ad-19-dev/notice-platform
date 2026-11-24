@@ -91,7 +91,7 @@ function MnpSidebar({ onSpace }: { onSpace: (sp: string) => void }) {
       <SidebarHeader>
         {/* the product name, and the collapse button at the far right; collapsed, only the button stays */}
         <div className="flex w-full min-w-0 items-center gap-2 group-data-[collapsible=icon]:w-auto group-data-[collapsible=icon]:justify-center">
-          <span className="min-w-0 flex-1 truncate text-body-lg font-bold group-data-[collapsible=icon]:hidden">MNP</span>
+          <span className="min-w-0 flex-1 truncate text-body-lg font-bold group-data-[collapsible=icon]:hidden">tNotice</span>
           <SidebarTrigger className="shrink-0" />
         </div>
       </SidebarHeader>
