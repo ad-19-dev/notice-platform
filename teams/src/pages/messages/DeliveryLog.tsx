@@ -32,12 +32,13 @@ import { flash, useApp } from '../../lib/store'
 import { L } from '../../lib/i18n'
 import { FilterMenu, NO_HIDE, personVal } from '../../components/ui'
 import { chName, msgId, tagsFor, type Rec } from './split'
+import { WS_REPLACE } from '../../lib/variant'
 
 type St = 'sent' | 'failed'
 // to: the number or address (searched, never shown); ch: what the Channel column shows; phone: which phone it went
 // to (PNS: always the company phone; SMS: either), shown as a tag by the name; note: on a Sent line, what the
 // receiving end reported when it didn't arrive after all (e.g. the recipient blocks SMS)
-export type LogLine = { sn: string; p: Person | null; who: string; emp: string; nt: string; org: string; via: 'PNS' | 'SMS' | 'Desktop' | 'Email'; to: string; ch: string; st: St; reason: string; at: string; phone?: 'co' | 'pp'; note?: string }
+export type LogLine = { sn: string; p: Person | null; who: string; emp: string; nt: string; org: string; via: 'PNS' | 'SMS' | 'Desktop' | 'Email' | 'tNotice'; to: string; ch: string; st: St; reason: string; at: string; phone?: 'co' | 'pp'; note?: string }
 const ST: Record<St, { label: () => string; color: 'green' | 'red' | 'neutral' }> = {
   sent: { label: () => L('Sent', '已送出'), color: 'green' }, failed: { label: () => L('Not sent', '未送出'), color: 'red' },
 }
@@ -94,6 +95,10 @@ export function logLines(x: Rec, groups: Parameters<typeof flatten>[1]): LogLine
         push({ ...base, via: 'SMS', to: num || '', phone: num === p.co ? 'co' : 'pp', note, st: bad ? 'failed' : 'sent', reason: bad ? (!num ? L('No phone number', '沒有電話號碼') : hv < 0.07 ? svc : L('Number not in service', '號碼停用')) : '' },
           L('SMS (fallback)', 'SMS（備援）'))
       }
+    } else if (k === 'workspace' || (k === 'desktop' && WS_REPLACE)) {
+      // tNotice (study): everyone internal has a tWorkspace account, so it only fails when the service does
+      const ok = !down[p.id]
+      push({ ...base, via: 'tNotice', to: '', st: ok ? 'sent' : 'failed', reason: ok ? '' : svc }, 'tNotice')
     } else if (k === 'desktop') {
       const ok = p.desk && !down[p.id]
       push({ ...base, via: 'Desktop', to: '', st: ok ? 'sent' : 'failed', reason: ok ? '' : down[p.id] ? svc : L('No desktop agent', '沒有桌面程式') }, 'Desktop notifications')

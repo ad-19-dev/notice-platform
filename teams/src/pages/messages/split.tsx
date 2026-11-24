@@ -17,6 +17,7 @@ import {
   type Channel, type Row, type Status, type Tag as RTag,
 } from '../../lib/data'
 import { WS_ADD, WS_REPLACE } from '../../lib/variant'
+import { spaceName } from '../../lib/teams'
 import { flash, useApp } from '../../lib/store'
 import { Banner, CHN, ChIcons, FilterMenu, personVal, pname, NO_HIDE, PAvatar, PageSize, StatusTag, statusLabel, Tip, Trunc, Two } from '../../components/ui'
 import { ShellAside } from '../../components/shell'
@@ -82,12 +83,13 @@ export const chName = (k: Channel) => CHN[k].name
 export function recText(r: Row, k: Channel) {
   // "Mobile notifications (SMS)" shows the Mobile notifications text; the SMS text is in its details
   if (k === 'email' && r.email && r.email.mode === 'own') return { title: r.email.subject || r.title, content: htmlToText(r.email.html) || r.content }
-  if ((k === 'workspace' || (k === 'desktop' && WS_REPLACE)) && r.ws) return { title: r.ws.title, content: r.ws.content }
+  if ((k === 'workspace' || (k === 'desktop' && WS_REPLACE)) && r.ws) return { title: r.ws.title, content: htmlToText(r.ws.html) }
   if (k === 'desktop' && r.desk) return { title: r.desk.title, content: r.desk.content }
   return dedupe(r.title, r.content)
 }
 // only Mobile notifications and Desktop notifications carry a sender name
-export const recSender = (r: Row, k: Channel) => (k === 'push' || k === 'sms' ? r.sender : k === 'desktop' && !WS_REPLACE ? (r.desk ? r.desk.sender : r.sender) : '')
+// tNotice (study): recipients see the project as the sender
+export const recSender = (r: Row, k: Channel) => (k === 'workspace' || (k === 'desktop' && WS_REPLACE) ? spaceName(r.team || '') : k === 'push' || k === 'sms' ? r.sender : k === 'desktop' && !WS_REPLACE ? (r.desk ? r.desk.sender : r.sender) : '')
 
 // the channel as an icon only; its name is in the tooltip and the accessible label. Mobile notifications (SMS) has
 // a phone with a small envelope, apart from Mobile notifications' plain phone.

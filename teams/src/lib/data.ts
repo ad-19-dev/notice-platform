@@ -69,7 +69,7 @@ export interface Row {
   // Desktop notifications has its own text; on a message that also uses Mobile notifications, title/content above are the device text
   desk?: { sender: string; title: string; content: string } | null
   // tNotice's own text (study, 2026-11-24)
-  ws?: { title: string; content: string } | null
+  ws?: { title: string; html: string } | null
   channels: Channel[]; sms: boolean; status: Status; created: string; sched: string | null
   total: number; ok: number; creator: string; aud: [string, string][]; email?: EmailBody | null
   // who last changed it (edited, resent, sent for approval again, canceled); the creator until someone does (2026-11-19)
@@ -602,7 +602,18 @@ if (SPLIT) {
     { id: 'm177', sender: UX, tpl: null, title: 'Reminder: send design review topics by Thu', content: 'Please send your topics for next week’s design review by Thu, Nov 6.', channels: ['desktop'], sms: false, status: 'error', created: '2026/11/03 16:02', sched: null, total: 37, ok: 0, creator: 'p01', team: 'tm4', aud: [['g', 'g6']], fr: [['Not dispatched (MNP-5241)']], fo: 'PUX', err: { title: 'Sending was interrupted by a platform restart at 16:02.', text: 'No one received this message. You can resend now.' } },
   )
 }
-MINE.forEach(r => { if (r.sender === '') r.sender = 'gywu' })
+// tNotice study (2026-11-24): two UX Team notices on tNotice, one sent and one scheduled (editable), so its details can be
+// opened without sending one first. ?ch=add: their own channel; ?ch=replace: Desktop notifications' slot.
+if (WS_ADD || WS_REPLACE) {
+  const k: Channel = WS_ADD ? 'workspace' : 'desktop'
+  MINE.push(
+    { id: 'm193', sender: '', tpl: null, title: 'Design review topics due Thu', content: 'Please send your topics for next week’s design review by Thu, Nov 27.', channels: [k], sms: false, status: 'sent', created: '2026/11/23 14:10', sched: null, total: 37, ok: 37, creator: 'p01', team: 'tm4', aud: [['g', 'g6']],
+      ws: { title: 'Design review topics due Thu', html: '<p>Please send your topics for next week’s design review by <b>Thu, Nov 27</b>. Add them to the review board with a link to your file and one line on what feedback you need.</p>' } },
+    { id: 'm194', sender: '', tpl: null, title: 'UX research sessions: volunteers wanted', content: 'We’re testing the new MNP send flow with 6 people who send notices for their team.', channels: [k], sms: false, status: 'scheduled', created: '2026/11/24 09:30', sched: '2026/11/26 10:00', total: 37, ok: 0, creator: 'p01', team: 'tm4', aud: [['g', 'g6']],
+      ws: { title: 'UX research sessions: volunteers wanted', html: '<p>We’re testing the new MNP send flow with 6 people who send notices for their team. Sessions are 45 minutes, on Teams, <b>Dec 2–4</b>.</p><ul><li>No preparation needed</li><li>We’ll record the screen, not your camera</li></ul><p>Reply on the UX Team page if you’d like to join.</p>' } },
+  )
+}
+MINE.forEach(r => { if (r.sender === '' && !r.ws) r.sender = 'gywu' })
 ROWS0.push(...MINE)
 ROWS0.sort((a, b) => b.created.localeCompare(a.created))
 

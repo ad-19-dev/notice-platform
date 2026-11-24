@@ -16,6 +16,7 @@ import {
 import { createColumnHelper } from '@tanstack/react-table'
 import { MembersDialog, type MemberSet } from '../../components/MembersDialog'
 import './DetailModal.css'
+import { WS_REPLACE } from '../../lib/variant'
 import { Ban, Building2, Copy, ExternalLink, Hash, Mail, Phone, Send, Trash2, Upload, Users, X } from 'lucide-react'
 import {
   ICSD, LIM, ME, ORGS, PEOPLE, PMAP, noPhoneCell, smsMax, cleanHtml, flatten, fmtDT, fmtN, fromIso, isExtMvpn, isExtPhone, textToHtml,
@@ -55,13 +56,18 @@ export function DetailModal({ m }: { m: SendCtl }) {
   )
 }
 
+// tNotice study: its own channel in ?ch=add, Desktop notifications' slot in ?ch=replace
+const isWs = (k: Channel) => k === 'workspace' || (k === 'desktop' && WS_REPLACE)
+
 // ---------- the form behind the dialog: content fields, audience and send time ----------
-type Vals = { sender: string; pTitle: string; content: string; dTitle: string; sms: string; subject: string; html: string; bodyText: string; at: string }
+// wTitle / wHtml / wText: tNotice's title and formatted content (study, 2026-11-24)
+type Vals = { wTitle: string; wHtml: string; wText: string; sender: string; pTitle: string; content: string; dTitle: string; sms: string; subject: string; html: string; bodyText: string; at: string }
 const isoOf = (dt: string) => dt.replace(/\//g, '-').replace(' ', 'T')
 const curTime = (r: Row, k: Channel) => (r.chSched && r.chSched[k === 'sms' ? 'push' : k]) || r.sched || r.created
 function initVals(r: Row, k: Channel): Vals {
   const d = r.desk || r, em = r.email && r.email.mode === 'own' ? r.email : null
   return {
+    wTitle: r.ws ? r.ws.title : r.title, wHtml: r.ws ? r.ws.html : textToHtml(r.content), wText: 'x',
     sender: k === 'desktop' ? d.sender : r.sender,
     // Mobile notifications has its own title field (2026-11-18); older records that put the title on the content's
     // first line lose that line
@@ -81,7 +87,7 @@ const countOf = (tags: RTag[], groups: Parameters<typeof flatten>[1]) => flatten
 // resend: the resend mode, now only for Sent details' "Resend to not sent" (only the people not reached, as a new
 // record): the send time is Now or Schedule; the footer is Cancel / Resend.
 function DetailModalBody({ m, x, close, onDirty, resend }: { m: SendCtl; x: Rec; close: () => void; onDirty: (d: boolean) => void; resend: { tags?: RTag[] } | null }) {
-  const app = useApp(), r = x.r, k = x.k, st = x.st, t = recText(r, k)
+  const app = useApp(), r = x.r, k = x.k, st = x.st, t = recText(r, k), ws = isWs(k)
   const again = !resend && canSendNow(st)
   const edit = !!resend || again || canEditContent(st), timeEdit = !resend && canReschedule(st)
   // Scheduled expired, Error: Now or Schedule (2026-11-18), Schedule first with the original time, so Resend points out
@@ -101,7 +107,7 @@ function DetailModalBody({ m, x, close, onDirty, resend }: { m: SendCtl; x: Rec;
   const tOf = (x: string) => { const d = fromIso(x); return d ? d.getTime() : x }
   const timeChanged = tOf(v.at) !== tOf(init.v.at)
   // only this channel's own fields count as changes
-  const own = (o: Vals) => k === 'email' ? [o.subject, o.html] : k === 'desktop' ? [o.sender, o.dTitle, o.content] : k === 'sms' ? [o.sender, o.pTitle, o.content, o.sms] : [o.sender, o.pTitle, o.content]
+  const own = (o: Vals) => ws ? [o.wTitle, o.wHtml] : k === 'email' ? [o.subject, o.html] : k === 'desktop' ? [o.sender, o.dTitle, o.content] : k === 'sms' ? [o.sender, o.pTitle, o.content, o.sms] : [o.sender, o.pTitle, o.content]
   const phChanged = k === 'sms' && phOf(ph, tags) !== phOf(initPh, tags)
   // Scheduled Mobile notifications (SMS) approved by ICSD (2026-11-19, with PM): changing who gets it (the audience
   // or the phones) no longer matches what was approved, so saving sends it back for approval. Text and time don't.
@@ -120,7 +126,11 @@ function DetailModalBody({ m, x, close, onDirty, resend }: { m: SendCtl; x: Rec;
       if (!v.content.trim()) e.content = req; else if (v.content.length > LIM.push) e.content = tooLong(LIM.push)
     }
     if (k === 'sms') { if (!v.sms.trim()) e.sms = req; else if (v.sms.length > smsMax(v.sms)) e.sms = SMS_ERR(v.sms) }
-    if (k === 'desktop') {
+    if (ws) {
+      if (!v.wTitle.trim()) e.wTitle = req; else if (v.wTitle.length > LIM.wTitle) e.wTitle = tooLong(LIM.wTitle)
+      if (!v.wText.trim()) e.wBody = req
+    }
+    if (k === 'desktop' && !ws) {
       if (v.sender && !SENDER_RE.test(v.sender)) e.sender = SENDER_ERR(); else if (v.sender.length > LIM.sender) e.sender = tooLong(LIM.sender)
       if (!v.dTitle.trim()) e.dTitle = req; else if (v.dTitle.length > LIM.dTitle) e.dTitle = tooLong(LIM.dTitle)
       if (!v.content.trim()) e.content = req; else if (v.content.length > LIM.desktop) e.content = tooLong(LIM.desktop)
@@ -143,7 +153,8 @@ function DetailModalBody({ m, x, close, onDirty, resend }: { m: SendCtl; x: Rec;
   const patchOf = (): Partial<Row> => {
       const p: Partial<Row> = { fresh: Date.now(), updater: ME, updatedAt: fmtDT(new Date()) }
       if (k === 'push' || k === 'sms') { p.sender = v.sender.trim(); p.content = v.content.trim(); p.title = v.pTitle.trim(); if (k === 'sms') p.smsText = v.sms.trim() }
-      if (k === 'desktop') { const nd = { sender: v.sender.trim(), title: v.dTitle.trim(), content: v.content.trim() }; if (r.channels.indexOf('push') >= 0) p.desk = nd; else { p.sender = nd.sender; p.title = nd.title; p.content = nd.content } }
+      if (ws) p.ws = { title: v.wTitle.trim(), html: cleanHtml(v.wHtml) }
+      else if (k === 'desktop') { const nd = { sender: v.sender.trim(), title: v.dTitle.trim(), content: v.content.trim() }; if (r.channels.indexOf('push') >= 0) p.desk = nd; else { p.sender = nd.sender; p.title = nd.title; p.content = nd.content } }
       if (k === 'email') p.email = { mode: 'own', subject: v.subject.trim(), html: cleanHtml(v.html), atts: (r.email && r.email.atts) || [] }
       if (tagKeys(tags) !== tagKeys(init.tags)) {
         // this channel's audience only; its count follows (Mobile notifications (SMS) keeps it on Mobile notifications)
@@ -189,7 +200,7 @@ function DetailModalBody({ m, x, close, onDirty, resend }: { m: SendCtl; x: Rec;
   // Batch import: the send flow's dialog, working on this list (handed over before, read back as it adds)
   const importing = React.useRef(false)
   const fits = (x: RTag) => x.type !== 'ext' || (isExtPhone(x) ? k === 'sms' : k === 'email')
-  const openImport = () => { importing.current = true; m.setC({ receivers: tags, ch: { push: k === 'push' || k === 'sms', desktop: k === 'desktop', email: k === 'email', sms: k === 'sms', workspace: false } }, true); m.openImport() }
+  const openImport = () => { importing.current = true; m.setC({ receivers: tags, ch: { push: k === 'push' || k === 'sms', desktop: k === 'desktop', email: k === 'email', sms: k === 'sms', workspace: k === 'workspace' } }, true); m.openImport() }
   React.useEffect(() => {
     if (!importing.current) return
     const got = m.s.c.receivers, keep = got.filter(fits)
@@ -236,7 +247,17 @@ function DetailModalBody({ m, x, close, onDirty, resend }: { m: SendCtl; x: Rec;
                 </FormField>
               </> : null}
             </> : null}
-            {k === 'desktop' ? <>
+            {/* tNotice (study): its title and formatted content, like Email's subject and body; no sender */}
+            {ws ? <>
+              <FormField id="dm-wtitle" label={L('Title', '標題')} required={edit} count={cnt(v.wTitle.length, LIM.wTitle)} over={v.wTitle.length > LIM.wTitle} error={show('wTitle')}>
+                <Input id="dm-wtitle" mode={mode} value={v.wTitle} error={!!show('wTitle')} onChange={ev => set({ wTitle: ev.target.value })} />
+              </FormField>
+              <FormField id="dm-wbody" label={L('Content', '內容')} required={edit} error={show('wBody')}>
+                {edit ? <RichText id="dm-wbody" seedKey={'dmw-' + r.id + '-' + seed} html={v.wHtml} label={L('Content', '內容')} error={!!show('wBody')} onInput={(h, tx) => set({ wHtml: h, wText: tx })} />
+                  : <MailHtml html={v.wHtml} className="w-full border-transparent bg-readonly px-[var(--field-px)] py-[var(--field-control-py-md)]" />}
+              </FormField>
+            </> : null}
+            {k === 'desktop' && !ws ? <>
               <FormField id="dm-dsender" label={L('Sender', '寄件人')} count={cnt(v.sender.length, LIM.sender)} over={v.sender.length > LIM.sender} error={show('sender')}>
                 <Input id="dm-dsender" mode={mode} value={v.sender} error={!!show('sender')} onChange={ev => set({ sender: ev.target.value })} />
               </FormField>

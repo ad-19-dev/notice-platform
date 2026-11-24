@@ -120,7 +120,7 @@ export function makeSendCtl(get: () => SendState, set: (p: Partial<SendState> | 
     // Edit content: one channel's text on its own screen; saving changes that channel only
     startEditContent(r: Row, k: Channel) {
       m.startCompose('edit', r)
-      m.setC({ only: k, step: 2, maxStep: 2, ch: { push: k === 'push' || k === 'sms', desktop: k === 'desktop', email: k === 'email', sms: k === 'sms', workspace: false } }, true)
+      m.setC({ only: k, step: 2, maxStep: 2, ch: { push: k === 'push' || k === 'sms', desktop: k === 'desktop', email: k === 'email', sms: k === 'sms', workspace: k === 'workspace' } }, true)
     },
     saveContent() {
       const c = get().c, k = c.only!, id = c.editId!, r = app().rows.find(x => x.id === id)!
@@ -217,12 +217,14 @@ export function makeSendCtl(get: () => SendState, set: (p: Partial<SendState> | 
       c.htmlKey = (get().c.htmlKey || 0) + 1
       if (r) {
         // one channel's record (Duplicate, Resend): that channel only, with its own text; otherwise every channel of the row
-        c.ch = only ? { push: only === 'push' || only === 'sms', desktop: only === 'desktop', email: only === 'email', sms: only === 'sms', workspace: false } : { push: r.channels.indexOf('push') >= 0, desktop: r.channels.indexOf('desktop') >= 0, email: r.channels.indexOf('email') >= 0, sms: !!r.sms, workspace: false }
+        c.ch = only ? { push: only === 'push' || only === 'sms', desktop: only === 'desktop', email: only === 'email', sms: only === 'sms', workspace: only === 'workspace' } : { workspace: r.channels.indexOf('workspace') >= 0, push: r.channels.indexOf('push') >= 0, desktop: r.channels.indexOf('desktop') >= 0, email: r.channels.indexOf('email') >= 0, sms: !!r.sms }
         c.sender = r.sender
         c.tplId = r.tpl || null
         c.smsText = r.smsText || ''
         if (c.ch.push) { c.title = r.title; c.content = r.content }
-        if (c.ch.desktop) { const d = r.desk || (c.ch.push ? null : r); c.dSender = d ? d.sender : r.sender; c.dTitle = d ? d.title : r.title; c.dContent = d ? d.content : r.content }
+        // tNotice (study): its own title and formatted content
+        if (r.ws && (c.ch.workspace || (WS_REPLACE && c.ch.desktop))) { c.wTitle = r.ws.title; c.wHtml = r.ws.html; c.wText = htmlToText(r.ws.html) }
+        if (c.ch.desktop && !WS_REPLACE) { const d = r.desk || (c.ch.push ? null : r); c.dSender = d ? d.sender : r.sender; c.dTitle = d ? d.title : r.title; c.dContent = d ? d.content : r.content }
         // an Email that reuses the notification text starts from it
         if (c.ch.email && !(r.email && r.email.mode === 'own')) Object.assign(c, seedEmail(c, r.title, textToHtml(r.content)))
         if (r.email && r.email.mode === 'own') {
@@ -393,14 +395,14 @@ export function makeSendCtl(get: () => SendState, set: (p: Partial<SendState> | 
       const schedD = c.sendMode === 'schedule' ? fromIso(c.schedAt) : null, em = m.emailOut()
       const channels = CH_ORDER.filter(k => k !== 'sms' && c.ch[k])
       // tNotice study: Desktop notifications' own text only when it is Desktop notifications; tNotice keeps its own
-      const desk = c.ch.desktop && !WS_REPLACE, ws = wsOn(c) ? { title: c.wTitle.trim(), content: htmlToText(cleanHtml(c.wHtml)) } : null
+      const desk = c.ch.desktop && !WS_REPLACE, ws = wsOn(c) ? { title: c.wTitle.trim(), html: cleanHtml(c.wHtml) } : null
       const why: string[] = []
       if (c.ch.push) why.push('app unregistered')
       if (c.ch.desktop && !WS_REPLACE) why.push('no desktop agent')
       const reason = why.length ? why.join(' and ').replace(/^./, x => x.toUpperCase()) : 'Not delivered' // stored in English; shown through tx()
       const base: Partial<Row> = {
         sender: c.ch.push ? c.sender.trim() : desk ? c.dSender.trim() : '', tpl: c.tplId, team: c.team,
-        title: c.ch.push ? c.title.trim() : desk ? c.dTitle.trim() : ws ? ws.title : (em as any).subject, content: c.ch.push ? c.content.trim() : desk ? c.dContent.trim() : ws ? ws.content : htmlToText((em as any).html),
+        title: c.ch.push ? c.title.trim() : desk ? c.dTitle.trim() : ws ? ws.title : (em as any).subject, content: c.ch.push ? c.content.trim() : desk ? c.dContent.trim() : ws ? htmlToText(ws.html) : htmlToText((em as any).html),
         desk: c.ch.push && desk ? { sender: c.dSender.trim(), title: c.dTitle.trim(), content: c.dContent.trim() } : null, ws,
         smsText: smsOn(c) ? c.smsText.trim() : '', channels, sms: smsOn(c), email: em,
         bypass: smsOn(c) && c.urgent ? { by: ME, at: fmtDT(now), reason: c.urgentReason.trim() } : null,
