@@ -12,7 +12,7 @@ export const ICSD = true
 // and the default build; the earlier one-row-per-message list is frozen (build it with `--mode legacy`).
 export const SPLIT = import.meta.env.MODE !== 'legacy'
 // a record's details open in a large dialog (the Detail modal, default since 2026-11-11) instead of the side panel
-import { WS_ADD } from './variant'
+import { WS_ADD, WS_REPLACE } from './variant'
 export const MODAL = import.meta.env.MODE !== 'legacy'
 export const ME = 'p01'
 export const SUPERVISOR = 'Jimmy Chen 陳志明'
@@ -20,7 +20,8 @@ export const SUPERVISOR = 'Jimmy Chen 陳志明'
 // workspace: tNotice (a notice on tWorkspace), only in the ?ch=add study (see lib/variant.ts)
 export type Channel = 'push' | 'desktop' | 'email' | 'sms' | 'workspace'
 export const CH_ORDER: Channel[] = ['push', 'desktop', 'email', 'sms']
-export const CH_CARDS: Channel[] = WS_ADD ? ['push', 'desktop', 'email', 'workspace'] : ['push', 'desktop', 'email']
+// tNotice comes first in both study versions (PM, 2026-11-24): ?ch=add as its own card, ?ch=replace in Desktop notifications' slot
+export const CH_CARDS: Channel[] = WS_ADD ? ['workspace', 'push', 'desktop', 'email'] : WS_REPLACE ? ['desktop', 'push', 'email'] : ['push', 'desktop', 'email']
 // Mobile notifications (PM, 2026-11-18): title 30 and content 750, full- or half-width alike. SMS: 534 half-width
 // characters, or 267 as soon as there is any full-width character (see smsMax).
 export const LIM = { sender: 26, title: 30, push: 750, desktop: 70, dTitle: 20, sms: 534, smsWide: 267, subject: 70, body: 5000, mail: 100 * 1024, files: 5, bytes: 10 * 1024 * 1024, name: 50 }

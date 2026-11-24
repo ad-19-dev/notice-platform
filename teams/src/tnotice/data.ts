@@ -6,7 +6,7 @@ import type { CategoricalColor } from '@qijenchen/design-system'
 export const TODAY = '2026/11/24'
 export const YESTERDAY = '2026/11/23'
 
-// the MNP projects that send to tNotice; a notice's sender is the project's sender name
+// the MNP projects that send to tNotice; a notice's sender is the project's sender name (the inbox has no per-sender groups)
 export interface Source { id: string; name: string; color: CategoricalColor; desc: string }
 export const SOURCES: Source[] = [
   { id: 'tm1', name: 'Platform Ops', color: 'blue', desc: 'tWorkspace service status, maintenance and releases.' },
@@ -21,12 +21,12 @@ export interface Att { name: string; size: number }
 export interface Notice {
   id: string; src: string; by: string; at: string
   title: string; html: string
-  read: boolean; saved: boolean
+  read: boolean
   atts?: Att[]
 }
 
 const N = (id: string, src: string, by: string, at: string, title: string, html: string, o: Partial<Notice> = {}): Notice =>
-  ({ id, src, by, at, title, html, read: true, saved: false, ...o })
+  ({ id, src, by, at, title, html, read: true, ...o })
 
 export const NOTICES: Notice[] = [
   N('n01', 'tm1', 'Grace Wu', '2026/11/24 09:12', 'tWorkspace sign-in restored',
@@ -34,7 +34,7 @@ export const NOTICES: Notice[] = [
     { read: false }),
   N('n02', 'tm3', 'Daniel Huang', '2026/11/24 08:30', 'Typhoon alert: work arrangement for Wed, Nov 25',
     '<p>Due to the typhoon warning, work arrangements for <b>Wed, Nov 25</b> are as follows.</p><ul><li><b>Non-fab staff:</b> work from home. Keep tWorkspace and Teams open during working hours.</li><li><b>Fab shift staff:</b> follow your section manager’s arrangement.</li><li><b>Commuting:</b> don’t travel if your city announces a work and school closure.</li></ul><p>We’ll post an update here by 20:00 tonight.</p><p>ESH Emergency</p>',
-    { read: false, saved: true }),
+    { read: false }),
   N('n03', 'tm5', 'Amy Lin', '2026/11/24 08:05', 'Open enrollment closes Fri, Nov 28',
     '<p>Open enrollment for 2027 health and life insurance closes on <b>Fri, Nov 28 at 17:00</b>.</p><p>If you don’t make any changes, your current plans carry over. Adding a dependant needs a copy of their ID or household registration.</p><p>The plan comparison is attached.</p>',
     { read: false, atts: [{ name: '2027 plan comparison.pdf', size: 842_000 }] }),
@@ -46,8 +46,7 @@ export const NOTICES: Notice[] = [
   N('n06', 'tm1', 'Jimmy Chen', '2026/11/23 10:00', 'Weekly release digest: W47',
     '<p>This week in tWorkspace:</p><ul><li><b>Search:</b> results now include meeting notes</li><li><b>Calendar:</b> book a room from the meeting invite</li><li><b>MNP:</b> send to the tNotice channel</li></ul><p>Full changelog in tWorkspace › What’s new.</p>'),
   N('n07', 'tm3', 'Daniel Huang', '2026/11/21 16:20', 'Gas detection drill: Fab 15 Phase 7, Nov 26',
-    '<p>ERT members: the gas detection drill starts at <b>09:00 on Wed, Nov 26</b> in Fab 15 Phase 7. Report to the ERT room by 08:45 with your full kit.</p><p>If the typhoon arrangement applies that day, the drill moves to Fri, Nov 28.</p>',
-    { saved: true }),
+    '<p>ERT members: the gas detection drill starts at <b>09:00 on Wed, Nov 26</b> in Fab 15 Phase 7. Report to the ERT room by 08:45 with your full kit.</p><p>If the typhoon arrangement applies that day, the drill moves to Fri, Nov 28.</p>'),
   N('n08', 'tm1', 'Jimmy Chen', '2026/11/20 18:30', 'Maintenance: tWorkspace file storage, Sat 22:00–02:00',
     '<p><b>tWorkspace file storage</b> will be unavailable on <b>Sat, Nov 22 from 22:00 to 02:00</b> (GMT+8) while we move it to new servers.</p><p>During the window:</p><ul><li>You can’t open, upload or share files.</li><li>Chat and Calendar work as usual.</li></ul><p>Follow progress on the tWorkspace status page.</p>'),
   N('n09', 'tm5', 'Amy Lin', '2026/11/19 09:00', 'Year-end bonus schedule',

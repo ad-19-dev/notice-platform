@@ -284,10 +284,8 @@ function ReachByChannel({ m, rc }: { m: SendCtl; rc: Reach }) {
     <Section title={L('Message Coverage by Channel', '各通道訊息涵蓋')} sub={L('Estimated reach across selected channels.', '所選通道預估可觸及的人數。')}>
       {checked ? (
         <div className="flex flex-col divide-y divide-divider rounded-md border border-divider">
-          {c.ch.push ? line('push') : null}
-          {c.ch.desktop ? line('desktop') : null}
-          {c.ch.email ? line('email') : null}
-          {c.ch.workspace ? line('workspace') : null}
+          {/* in the channels' order (tNotice first in the study, 2026-11-24) */}
+          {CH_CARDS.filter(k => c.ch[k]).map(k => line(k as CoverCh))}
         </div>
       ) : (
         <div className="flex flex-wrap items-center gap-3 rounded-md border border-divider px-3 py-2">

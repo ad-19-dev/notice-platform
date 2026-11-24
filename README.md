@@ -10,7 +10,7 @@
 | 電話號碼去重複 | `teams/phone-dedupe.html`、`teams/src/spec/phone/` | https://claude.ai/artifact/WqrJimaxppL7URT7ugpCqw |
 | tNotice 通道：New message step 1 多第四個通道（`?ch=add`） | `teams/src/lib/variant.ts`，`VITE_CH=add` 建置 | https://claude.ai/artifact/2iFubmsiJvqejMA7ZXtYEX |
 | tNotice 通道：取代 Desktop notifications（`?ch=replace`） | `teams/src/lib/variant.ts`，`VITE_CH=replace` 建置 | https://claude.ai/artifact/GJfntkcjin7TTXbUYnYwuf |
-| tNotice 收件匣（接收端：收 MNP 發到 tNotice 通道的通知） | `teams/tnotice.html`、`teams/src/tnotice/` | https://claude.ai/artifact/9TyA4u3PHy9wFWD2ktMCm5 |
+| tNotice（接收端：收 MNP 發到 tNotice 通道的通知，左清單右內容） | `teams/tnotice.html`、`teams/src/tnotice/` | https://claude.ai/artifact/9TyA4u3PHy9wFWD2ktMCm5 |
 | DS 元件對照表（開發用） | `teams/dsmap.html`、`teams/src/spec/dsmap/` | https://claude.ai/artifact/9WA7buwYsx25gqTU8nhFWX |
 
 密碼不放在這個儲存庫裡，請另外保管。
