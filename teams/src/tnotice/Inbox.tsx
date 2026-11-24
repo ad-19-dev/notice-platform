@@ -8,11 +8,11 @@
 // shows at a time.
 import * as React from 'react'
 import {
-  Badge, Button, ChromeHeader, DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel,
-  DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger, Empty, FileItem, Input, ResizeHandle,
+  Badge, Button, ChromeHeader, DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel,
+  DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger, Empty, Input, ResizeHandle,
   Separator, Tabs, TabsList, TabsTrigger, Toaster, Tooltip, TooltipContent, TooltipTrigger, Avatar, cn, toast, useIsNarrowViewport,
 } from '@qijenchen/design-system'
-import { ArrowLeft, CheckCheck, MailOpen, PanelLeft, Paperclip, Search, SearchX, SlidersHorizontal, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, CheckCheck, MailOpen, PanelLeft, Search, SearchX, SlidersHorizontal, type LucideIcon } from 'lucide-react'
 import '../components/richtext.css'
 import { NOTICES, TODAY, YESTERDAY, srcById, type Notice } from './data'
 
@@ -41,7 +41,6 @@ function bucket(at: string) {
 const inWhen = (at: string, w: When) => w === 'any' ? true : w === 'today' ? day(at) === TODAY : daysAgo(at) < (w === 'week' ? 7 : 30)
 // the list's summary: pictures and their captions left out, a space after every block (paragraphs, headings, cells)
 const textOf = (html: string) => html.replace(/<figure[\s\S]*?<\/figure>/g, ' ').replace(/<li>/g, ' · ').replace(/<\/(p|li|ul|ol|h[1-6]|td|th|tr|blockquote|table)>/g, ' ').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim()
-const fmtSize = (b: number) => b >= 1e6 ? (b / 1e6).toFixed(1) + ' MB' : Math.round(b / 1e3) + ' KB'
 
 function SourceAvatar({ id, size = 32 }: { id: string; size?: number }) {
   const s = srcById(id)
@@ -67,7 +66,6 @@ export default function Inbox() {
   const [q, setQ] = React.useState('')
   const [sort, setSort] = React.useState<Sort>('new')
   const [when, setWhen] = React.useState<When>('any')
-  const [atts, setAtts] = React.useState(false)
   const [openId, setOpenId] = React.useState<string | null>(null)
   const [width, setWidth] = React.useState(400)
   const [folded, setFolded] = React.useState(false)
@@ -78,17 +76,17 @@ export default function Inbox() {
   const shown = list
     // Unread keeps the one you just opened, so it doesn't jump away while you read it
     .filter(n => show === 'all' || !n.read || n.id === openId)
-    .filter(n => inWhen(n.at, when) && (!atts || !!n.atts?.length))
+    .filter(n => inWhen(n.at, when))
     .filter(n => !t || (n.title + ' ' + textOf(n.html) + ' ' + srcById(n.src).name).toLowerCase().indexOf(t) >= 0)
     .sort((a, b) => sort === 'new' ? b.at.localeCompare(a.at) : a.at.localeCompare(b.at))
   const open = list.find(n => n.id === openId) || null
   // filters that narrow the list (sort only reorders it)
-  const nFilters = (when !== 'any' ? 1 : 0) + (atts ? 1 : 0)
+  const nFilters = when !== 'any' ? 1 : 0
 
   // opening a notice marks it read
   const openNotice = (id: string) => { setOpenId(id); setList(l => l.map(n => n.id === id ? { ...n, read: true } : n)) }
   const markAll = () => { setList(l => l.map(n => ({ ...n, read: true }))); say('All marked as read') }
-  const resetFilters = () => { setWhen('any'); setAtts(false) }
+  const resetFilters = () => { setWhen('any') }
 
   const toggle = <IconBtn icon={PanelLeft} label={folded ? 'Show the notice list' : 'Hide the notice list'} onClick={() => setFolded(f => !f)} />
 
@@ -110,7 +108,7 @@ export default function Inbox() {
       {/* search, then the list's two tools */}
       <div className="flex shrink-0 items-center gap-2 px-[var(--layout-space-loose)] py-[var(--layout-space-tight)]">
         <Input size="sm" type="search" startIcon={Search} value={q} onChange={e => setQ(e.target.value)} placeholder="Search notices" aria-label="Search notices" className="min-w-0 flex-1" />
-        <ViewSettings sort={sort} setSort={setSort} when={when} setWhen={setWhen} atts={atts} setAtts={setAtts} n={nFilters} reset={resetFilters} />
+        <ViewSettings sort={sort} setSort={setSort} when={when} setWhen={setWhen} n={nFilters} reset={resetFilters} />
         <IconBtn icon={CheckCheck} label="Mark all as read" disabled={!unread} onClick={markAll} />
       </div>
       <NoticeList shown={shown} openId={openId} onOpen={openNotice} show={show} setShow={setShow} q={t} clearSearch={() => setQ('')} grouped={sort === 'new'}
@@ -151,8 +149,8 @@ export default function Inbox() {
 }
 
 // View settings: sort and filter in one menu. With any filter on, the button shows as pressed (blue), no count (2026-11-24).
-function ViewSettings({ sort, setSort, when, setWhen, atts, setAtts, n, reset }: {
-  sort: Sort; setSort: (s: Sort) => void; when: When; setWhen: (w: When) => void; atts: boolean; setAtts: (v: boolean) => void; n: number; reset: () => void
+function ViewSettings({ sort, setSort, when, setWhen, n, reset }: {
+  sort: Sort; setSort: (s: Sort) => void; when: When; setWhen: (w: When) => void; n: number; reset: () => void
 }) {
   return (
     <DropdownMenu>
@@ -181,11 +179,6 @@ function ViewSettings({ sort, setSort, when, setWhen, atts, setAtts, n, reset }:
             <DropdownMenuRadioItem value="week">Last 7 days</DropdownMenuRadioItem>
             <DropdownMenuRadioItem value="month">Last 30 days</DropdownMenuRadioItem>
           </DropdownMenuRadioGroup>
-        </DropdownMenuGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuGroup>
-          <DropdownMenuLabel>Filter</DropdownMenuLabel>
-          <DropdownMenuCheckboxItem checked={atts} onCheckedChange={v => setAtts(!!v)} onSelect={e => e.preventDefault()}>Has attachments</DropdownMenuCheckboxItem>
         </DropdownMenuGroup>
         {n ? (
           <>
@@ -235,7 +228,6 @@ function NoticeList({ shown, openId, onOpen, show, setShow, q, clearSearch, grou
                   {/* the title shows up to two lines (2026-11-24) */}
                   <span className="flex items-start gap-1.5">
                     <span className={cn('line-clamp-2 min-w-0 flex-1 text-body', !n.read ? 'font-semibold text-foreground' : 'text-foreground')}>{n.title}</span>
-                    {n.atts?.length ? <Paperclip className="mt-[3px] size-3.5 shrink-0 text-fg-secondary" aria-label="Has attachments" /> : null}
                   </span>
                   <span className="line-clamp-2 text-caption text-fg-secondary">{textOf(n.html)}</span>
                 </span>
@@ -257,7 +249,7 @@ function NoticeList({ shown, openId, onOpen, show, setShow, q, clearSearch, grou
 
 // the open notice: its title on top (where the panel's header is), then who sent it and the content
 // the open notice: its title in the top bar, then again at the top of the content (it wraps there; the bar truncates),
-// one line with the sender and when it was sent, the content and attachments. Under 768px the bar keeps only Back.
+// one line with the sender and when it was sent, then the content (no attachments for now, 2026-11-24). Under 768px the bar keeps only Back.
 function Reader({ n, lead, narrow }: { n: Notice; lead: React.ReactNode; narrow: boolean }) {
   const s = srcById(n.src)
   return (
@@ -282,14 +274,6 @@ function Reader({ n, lead, narrow }: { n: Notice; lead: React.ReactNode; narrow:
             </div>
           </div>
           <div className="mail-html tn-rich text-body-lg leading-relaxed text-foreground" dangerouslySetInnerHTML={{ __html: n.html }} />
-          {n.atts?.length ? (
-            <div className="flex flex-col gap-2">
-              <span className="text-body font-semibold">{n.atts.length === 1 ? '1 attachment' : n.atts.length + ' attachments'}</span>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {n.atts.map(a => <FileItem key={a.name} name={a.name} description={fmtSize(a.size)} onDownload={() => say('Downloading ' + a.name)} />)}
-              </div>
-            </div>
-          ) : null}
         </div>
       </div>
     </article>
