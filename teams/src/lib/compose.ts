@@ -80,7 +80,7 @@ export function reach(c: Compose, groups: Group[]) {
   const f = recvFlat(c, groups), P = f.people
   const extE = f.ext.filter(x => x.indexOf('@') >= 0).length, extP = f.ext.length - extE
   const phone = (p: Person) => !!(p.co || p.pp), fb = !!(c.ch.sms && c.ch.push)
-  // tWorkspace announcement (study): every employee has a tWorkspace account; in ?ch=replace it is the 'desktop' channel
+  // tNotice channel (study): every employee has a tWorkspace account; in ?ch=replace it is the 'desktop' channel
   const ok = (p: Person) => (c.ch.push && (p.dev || (fb && phone(p)))) || (c.ch.desktop && (WS_REPLACE || p.desk)) || c.ch.email || !!c.ch.workspace
   const unr = P.filter(p => !ok(p)), unrE = c.ch.email ? 0 : extE, unrP = c.ch.sms ? 0 : extP
   const noDev = P.filter(p => !p.dev), smsable = noDev.filter(phone).length, total = P.length + f.ext.length, unrN = unr.length + unrE + unrP

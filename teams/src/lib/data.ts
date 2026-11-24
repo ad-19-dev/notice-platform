@@ -17,7 +17,7 @@ export const MODAL = import.meta.env.MODE !== 'legacy'
 export const ME = 'p01'
 export const SUPERVISOR = 'Jimmy Chen 陳志明'
 
-// workspace: tWorkspace announcement, only in the ?ch=add study (see lib/variant.ts)
+// workspace: tNotice (a notice on tWorkspace), only in the ?ch=add study (see lib/variant.ts)
 export type Channel = 'push' | 'desktop' | 'email' | 'sms' | 'workspace'
 export const CH_ORDER: Channel[] = ['push', 'desktop', 'email', 'sms']
 export const CH_CARDS: Channel[] = WS_ADD ? ['push', 'desktop', 'email', 'workspace'] : ['push', 'desktop', 'email']

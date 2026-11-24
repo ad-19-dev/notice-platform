@@ -8,8 +8,8 @@
 | 單一通道紀錄 UI Flow 與設計規格（列表、狀態規則、訊息詳情面板、操作與對話框） | `teams/split-spec.html`、`teams/src/spec/split/`、`tools/split-shots.mjs` | https://claude.ai/artifact/7mVq135xnDXPMmZJ6rj4mc |
 | New message UI Flow 與設計規格 | `teams/newmsg-spec.html`、`teams/src/spec/newmsg/`、`tools/newmsg-shots.mjs` | https://claude.ai/artifact/7ecvVKR6PMEQ85j34Uyn72 |
 | 電話號碼去重複 | `teams/phone-dedupe.html`、`teams/src/spec/phone/` | https://claude.ai/artifact/WqrJimaxppL7URT7ugpCqw |
-| tWorkspace announcement：New message step 1 多第四個通道（`?ch=add`） | `teams/src/lib/variant.ts`，`VITE_CH=add` 建置 | https://claude.ai/artifact/2iFubmsiJvqejMA7ZXtYEX |
-| tWorkspace announcement：取代 Desktop notifications（`?ch=replace`） | `teams/src/lib/variant.ts`，`VITE_CH=replace` 建置 | https://claude.ai/artifact/GJfntkcjin7TTXbUYnYwuf |
+| tNotice 通道：New message step 1 多第四個通道（`?ch=add`） | `teams/src/lib/variant.ts`，`VITE_CH=add` 建置 | https://claude.ai/artifact/2iFubmsiJvqejMA7ZXtYEX |
+| tNotice 通道：取代 Desktop notifications（`?ch=replace`） | `teams/src/lib/variant.ts`，`VITE_CH=replace` 建置 | https://claude.ai/artifact/GJfntkcjin7TTXbUYnYwuf |
 | DS 元件對照表（開發用） | `teams/dsmap.html`、`teams/src/spec/dsmap/` | https://claude.ai/artifact/9WA7buwYsx25gqTU8nhFWX |
 
 密碼不放在這個儲存庫裡，請另外保管。

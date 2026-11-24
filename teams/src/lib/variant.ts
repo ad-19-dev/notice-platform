@@ -1,6 +1,6 @@
-// tWorkspace announcement study (2026-11-24): two versions of New message step 1, picked by the URL.
-//   ?ch=add      tWorkspace announcement is a fourth channel, after Mobile, Desktop and Email
-//   ?ch=replace  tWorkspace announcement takes Desktop notifications' place (same slot, same record key 'desktop')
+// tNotice channel study (2026-11-24; first called "tWorkspace announcement"): two versions of New message step 1, picked by the URL.
+//   ?ch=add      tNotice (Post a notice on tWorkspace) is a fourth channel, after Mobile, Desktop and Email
+//   ?ch=replace  tNotice takes Desktop notifications' place (same slot, same record key 'desktop')
 //   (none)       as before: Mobile notifications, Desktop notifications, Email
 // Only step 1 is designed for it: the channel card and its line in Message Coverage by Channel.
 export type ChVariant = 'base' | 'add' | 'replace'
