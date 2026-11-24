@@ -10,7 +10,7 @@ import * as React from 'react'
 import {
   Badge, Button, ChromeHeader, DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel,
   DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger, Empty, FileItem, Input, ResizeHandle,
-  Tabs, TabsList, TabsTrigger, Toaster, Tooltip, TooltipContent, TooltipTrigger, Avatar, cn, toast, useIsNarrowViewport,
+  Separator, Tabs, TabsList, TabsTrigger, Toaster, Tooltip, TooltipContent, TooltipTrigger, Avatar, cn, toast, useIsNarrowViewport,
 } from '@qijenchen/design-system'
 import { ArrowLeft, CheckCheck, MailOpen, PanelLeft, Paperclip, Search, SearchX, SlidersHorizontal, type LucideIcon } from 'lucide-react'
 import { NOTICES, TODAY, YESTERDAY, srcById, type Notice } from './data'
@@ -78,7 +78,7 @@ export default function Inbox() {
     // Unread keeps the one you just opened, so it doesn't jump away while you read it
     .filter(n => show === 'all' || !n.read || n.id === openId)
     .filter(n => inWhen(n.at, when) && (!atts || !!n.atts?.length))
-    .filter(n => !t || (n.title + ' ' + textOf(n.html) + ' ' + srcById(n.src).name + ' ' + n.by).toLowerCase().indexOf(t) >= 0)
+    .filter(n => !t || (n.title + ' ' + textOf(n.html) + ' ' + srcById(n.src).name).toLowerCase().indexOf(t) >= 0)
     .sort((a, b) => sort === 'new' ? b.at.localeCompare(a.at) : a.at.localeCompare(b.at))
   const open = list.find(n => n.id === openId) || null
   // filters that narrow the list (sort only reorders it)
@@ -102,7 +102,8 @@ export default function Inbox() {
           </TabsList>
         </Tabs>
       }>
-        <span className="min-w-0 flex-1 truncate text-h4 font-bold">tNotice</span>
+        {/* DS header title: text-body-lg (header-canonical §5), bold as MNP's product name */}
+        <span className="min-w-0 flex-1 truncate text-body-lg font-bold">tNotice</span>
         {narrow ? null : toggle}
       </ChromeHeader>
       {/* search, then the list's two tools */}
@@ -253,23 +254,28 @@ function NoticeList({ shown, openId, onOpen, show, setShow, q, clearSearch, grou
 }
 
 // the open notice: its title on top (where the panel's header is), then who sent it and the content
-// on a phone the bar is too short for a title: it keeps only Back, and the title wraps at the top of the content
+// the open notice: its title in the top bar, then again at the top of the content (it wraps there; the bar truncates),
+// one line with the sender and when it was sent, the content and attachments. Under 768px the bar keeps only Back.
 function Reader({ n, lead, narrow }: { n: Notice; lead: React.ReactNode; narrow: boolean }) {
   const s = srcById(n.src)
   return (
     <article aria-labelledby="tn-title" className="flex h-full min-h-0 flex-col">
       <ChromeHeader className="bg-surface">
         {lead}
-        {narrow ? null : <h1 id="tn-title" className="min-w-0 flex-1 truncate text-h4 font-bold" title={n.title}>{n.title}</h1>}
+        {narrow ? null : <span aria-hidden className="min-w-0 flex-1 truncate text-body-lg font-bold" title={n.title}>{n.title}</span>}
       </ChromeHeader>
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto flex w-full max-w-[760px] flex-col gap-[var(--layout-space-loose)] px-[var(--layout-space-loose)] py-[var(--layout-space-loose)] pb-[var(--layout-space-bottom)]">
-          {narrow ? <h1 id="tn-title" className="text-h3 font-bold text-foreground">{n.title}</h1> : null}
-          <div className="flex items-center gap-3">
-            <SourceAvatar id={n.src} size={40} />
-            <div className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate text-body font-semibold text-foreground">{s.name}</span>
-              <span className="truncate text-caption text-fg-secondary">Sent by {n.by} · {longWhen(n.at)}</span>
+          <div className="flex flex-col gap-2">
+            <h1 id="tn-title" className="text-h4 font-bold text-foreground">{n.title}</h1>
+            {/* sender and send time on one line, split by a divider; a small avatar beside the sender */}
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body text-fg-secondary">
+              <span className="inline-flex min-w-0 items-center gap-1.5">
+                <SourceAvatar id={n.src} size={20} />
+                <span className="truncate font-medium text-foreground">{s.name}</span>
+              </span>
+              <Separator orientation="vertical" className="!h-3.5" />
+              <span className="tabular-nums">{longWhen(n.at)}</span>
             </div>
           </div>
           <div className="mail-html text-body-lg leading-relaxed text-foreground" dangerouslySetInnerHTML={{ __html: n.html }} />
