@@ -35,7 +35,8 @@ const SmartphoneMail = React.forwardRef<SVGSVGElement, React.SVGProps<SVGSVGElem
   )
 }) as unknown as LucideIcon
 const CH_ICON: Record<Channel, LucideIcon> = { push: Smartphone, desktop: WS_REPLACE ? Megaphone : Monitor, email: Mail, sms: SmartphoneMail, workspace: Megaphone }
-const WS_NAME: [string, string, string, string, string, string] = ['tNotice', 'tNotice', 'tNotice', 'tNotice', 'Post a notice on tWorkspace.', '在 tWorkspace 發布公告。']
+// the channel's name (2026-12-02: back to tWorkspace announcement; tNotice is the receiving page's name)
+const WS_NAME: [string, string, string, string, string, string] = ['tWorkspace announcement', 'tWorkspace 公告', 'tWorkspace', 'tWorkspace', 'Post a notice on tWorkspace.', '在 tWorkspace 發布公告。']
 export function chn(k: Channel) {
   const names: Record<Channel, [string, string, string, string, string, string]> = {
     // 2026-11-23: renamed Mobile notifications / Desktop notifications; the app on the phones is still called "Device Notifications"

@@ -33,7 +33,7 @@ export function ChannelPreview({ ch, msg, zh }: { ch: PreviewChannel; msg: Previ
   // tNotice (study): the notice as it opens in tNotice, its title above the formatted content
   if (ch === 'workspace') return (
     <div className={cn(card, 'max-w-[560px] gap-2')}>
-      <Head icon={Megaphone} name="tNotice" when={T('now', '現在')} />
+      <Head icon={Megaphone} name={T('tWorkspace announcement', 'tWorkspace 公告')} when={T('now', '現在')} />
       <span className="text-h6 font-bold">{msg.wTitle || <Placeholder>{T('Title', '標題')}</Placeholder>}</span>
       <div className="mail-html tn-rich max-h-[420px] overflow-auto text-body" dangerouslySetInnerHTML={{ __html: msg.wHtml || '<p style="color:#98a1b0">' + T('Content', '內容') + '</p>' }} />
     </div>

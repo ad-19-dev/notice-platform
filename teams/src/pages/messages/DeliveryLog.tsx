@@ -98,7 +98,7 @@ export function logLines(x: Rec, groups: Parameters<typeof flatten>[1]): LogLine
     } else if (k === 'workspace' || (k === 'desktop' && WS_REPLACE)) {
       // tNotice (study): everyone internal has a tWorkspace account, so it only fails when the service does
       const ok = !down[p.id]
-      push({ ...base, via: 'tNotice', to: '', st: ok ? 'sent' : 'failed', reason: ok ? '' : svc }, 'tNotice')
+      push({ ...base, via: 'tNotice', to: '', st: ok ? 'sent' : 'failed', reason: ok ? '' : svc }, 'tWorkspace announcement')
     } else if (k === 'desktop') {
       const ok = p.desk && !down[p.id]
       push({ ...base, via: 'Desktop', to: '', st: ok ? 'sent' : 'failed', reason: ok ? '' : down[p.id] ? svc : L('No desktop agent', '沒有桌面程式') }, 'Desktop notifications')
