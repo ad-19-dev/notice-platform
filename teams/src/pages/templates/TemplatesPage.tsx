@@ -20,22 +20,27 @@ import { useLogic, scrollTop } from '../../lib/logic'
 import { Banner, CHN, ConfirmDialog, FmtChips, FormatBlock, FormField, Section, Two, personVal, pname, type Confirm } from '../../components/ui'
 import { PageHeader, SpaceIntro, SpaceSettings, useNavHome } from '../../components/shell'
 import { RichText } from '../../components/RichText'
+import { WS_ADD, WS_REPLACE } from '../../lib/variant'
+// tWorkspace announcement study: its card in the template editor (?ch=add: its own channel; ?ch=replace: Desktop's slot)
+const SHOW_WS = WS_ADD || WS_REPLACE, WS_KEY = WS_ADD ? 'workspace' as const : 'desktop' as const
 import { L, P } from '../../lib/i18n'
 
 interface TEd {
   id: string | null; isNew: boolean; role: 'Owner' | 'Viewer'; name: string; sender: string; title: string; content: string; sms: string
   dSender: string; dTitle: string; dContent: string
   subject: string; html: string; bodyText: string; htmlKey: number
+  // tWorkspace announcement (study): title and formatted content
+  wTitle: string; wHtml: string; wText: string
   shared: [string, string][]; owner: string; team: string | null; updated: string; updater: string; sq: string; sOpen: boolean; tried: boolean; dirty: boolean
 }
 interface TS { view: 'list' | 'edit'; q: string; cf: Confirm | null; ed: TEd | null }
 
 function makeTplEd(t: Template | null, dup?: boolean): TEd {
   const base = { sq: '', sOpen: false, tried: false, dirty: false, htmlKey: Date.now() % 100000 }
-  if (!t) return { ...base, id: null, isNew: true, role: 'Owner', name: '', sender: '', title: '', content: '', sms: '', dSender: '', dTitle: '', dContent: '', subject: '', html: '', bodyText: '', shared: [], owner: ME, team: spaceTeam(), updated: '', updater: ME }
+  if (!t) return { ...base, id: null, isNew: true, role: 'Owner', name: '', sender: '', title: '', content: '', sms: '', dSender: '', dTitle: '', dContent: '', subject: '', html: '', bodyText: '', wTitle: '', wHtml: '', wText: '', shared: [], owner: ME, team: spaceTeam(), updated: '', updater: ME }
   // each channel's own text, as New message step 2 has it (2026-11-23); Desktop shows the Mobile text until it has its own
   const own = tplHasEmail(t), h = own ? t.email.html || '' : '', d = tplDesk(t)
-  const body = { sender: t.sender || '', title: t.title || '', content: t.content || '', sms: t.sms || '', dSender: d.sender, dTitle: d.title, dContent: d.content, subject: own ? t.email.subject || '' : '', html: h, bodyText: htmlToText(h) }
+  const body = { sender: t.sender || '', title: t.title || '', content: t.content || '', sms: t.sms || '', dSender: d.sender, dTitle: d.title, dContent: d.content, subject: own ? t.email.subject || '' : '', html: h, bodyText: htmlToText(h), wTitle: t.ws ? t.ws.title : '', wHtml: t.ws ? t.ws.html : '', wText: t.ws ? htmlToText(t.ws.html) : '' }
   if (dup) return { ...base, ...body, id: null, isNew: true, role: 'Owner', name: (L('Copy of ', '複製 - ') + t.name).slice(0, LIM.name), shared: [], owner: ME, team: spaceTeam(), updated: '', updater: ME, dirty: true }
   return { ...base, ...body, id: t.id, isNew: false, role: 'Owner', name: t.name, shared: (t.shared || []).map(x => x.slice() as [string, string]), owner: t.owner, updater: t.updater || t.owner, team: t.team || null, updated: t.updated }
 }
@@ -50,7 +55,7 @@ function makeCtl(get: () => TS, set: (p: Partial<TS> | ((s: TS) => Partial<TS>))
       return getApp().templates.filter(t => tplInSpace(t)).filter(t => {
         if (!q) return true
         const ow = PMAP[t.owner] || ({} as any)
-        return [t.name, t.title, t.content, t.sms, t.email && t.email.subject, t.sender, ow.en, ow.zh].join(' ').toLowerCase().indexOf(q) >= 0
+        return [t.name, t.ws && t.ws.title, t.title, t.content, t.sms, t.email && t.email.subject, t.sender, ow.en, ow.zh].join(' ').toLowerCase().indexOf(q) >= 0
       }).sort((a, b) => (b.updated || '').localeCompare(a.updated || '') || a.name.localeCompare(b.name))
     },
     openEd(t: Template | null, dup?: boolean) { set({ view: 'edit', ed: makeTplEd(t, dup) }); scrollTop() },
@@ -90,6 +95,13 @@ function makeCtl(get: () => TS, set: (p: Partial<TS> | ((s: TS) => Partial<TS>))
       pair(ed.title, ed.content, 'title', 'content', LIM.title, LIM.push)
       pair(ed.dTitle, ed.dContent, 'dtitle', 'dcontent', LIM.dTitle, LIM.desktop)
       if (ed.sms.length > smsMax(ed.sms)) e.sms = tooLong(smsMax(ed.sms))
+      // tWorkspace announcement (study): a title and content, or neither
+      const hasWs = SHOW_WS && !!(ed.wTitle.trim() || ed.wText.trim())
+      if (hasWs) {
+        if (!ed.wTitle.trim()) e.wtitle = L('Add a title, or clear the content.', '請輸入標題，或清空內容。')
+        else if (ed.wTitle.length > LIM.wTitle) e.wtitle = tooLong(LIM.wTitle)
+        if (!ed.wText.trim()) e.wbody = L('Add content, or clear the title.', '請輸入內容，或清空標題。')
+      }
       const hasMail = !!(ed.subject.trim() || ed.bodyText.trim())
       if (hasMail) {
         if (!ed.subject.trim()) e.subject = L('Enter a subject.', '請輸入主旨。')
@@ -97,13 +109,13 @@ function makeCtl(get: () => TS, set: (p: Partial<TS> | ((s: TS) => Partial<TS>))
         if (!ed.bodyText.trim()) e.body = L('Write the email.', '請輸入 Email 內容。')
         else if (ed.bodyText.trim().length > LIM.body) e.body = tooLong(LIM.body)
       }
-      if (!ed.title.trim() && !ed.content.trim() && !ed.dTitle.trim() && !ed.dContent.trim() && !ed.sms.trim() && !hasMail) e.formats = L('Fill in at least one channel.', '請至少填寫一個通道。')
+      if (!hasWs && !ed.title.trim() && !ed.content.trim() && !ed.dTitle.trim() && !ed.dContent.trim() && !ed.sms.trim() && !hasMail) e.formats = L('Fill in at least one channel.', '請至少填寫一個通道。')
       return e
     },
     saveTpl() {
       const ed = get().ed!, e = m.errs()
       if (Object.keys(e).length) { m.setEd({ tried: true }, true); flash(L('Fix the highlighted fields', '請修正標示的欄位'), 'err'); return }
-      const patch: Partial<Template> = { team: ed.team, name: ed.name.trim(), sender: ed.sender.trim(), title: ed.title.trim(), content: ed.content.trim(), sms: ed.sms.trim(), dSender: ed.dSender.trim(), dTitle: ed.dTitle.trim(), dContent: ed.dContent.trim(), email: ed.subject.trim() || ed.bodyText.trim() ? { mode: 'own', subject: ed.subject.trim(), html: cleanHtml(ed.html) } : { mode: 'same' }, shared: ed.shared.map(x => x.slice() as [string, string]), updater: ME, updated: fmtDT(new Date()), fresh: Date.now() }
+      const patch: Partial<Template> = { team: ed.team, name: ed.name.trim(), sender: ed.sender.trim(), title: ed.title.trim(), content: ed.content.trim(), sms: ed.sms.trim(), dSender: ed.dSender.trim(), dTitle: ed.dTitle.trim(), dContent: ed.dContent.trim(), email: ed.subject.trim() || ed.bodyText.trim() ? { mode: 'own', subject: ed.subject.trim(), html: cleanHtml(ed.html) } : { mode: 'same' }, ws: SHOW_WS && (ed.wTitle.trim() || ed.wText.trim()) ? { title: ed.wTitle.trim(), html: cleanHtml(ed.wHtml) } : null, shared: ed.shared.map(x => x.slice() as [string, string]), updater: ME, updated: fmtDT(new Date()), fresh: Date.now() }
       if (ed.id) setApp(a => ({ templates: a.templates.map(t => t.id === ed.id ? { ...t, ...patch } : t) }))
       else setApp(a => ({ templates: [{ id: 'tt' + (++seq), owner: ME, ...patch } as Template].concat(a.templates) }))
       set({ view: 'list', ed: null, q: '' })
@@ -134,14 +146,14 @@ function TplList({ m }: { m: TCtl }) {
   const app = useApp(), s = m.s, rows = m.listRows(), nAll = app.templates.filter(t => tplInSpace(t)).length
   const filtered = !!s.q.trim()
   const cols = React.useMemo(() => [
-    tcol.accessor('name', { header: L('Template', '模板'), meta: { width: 240 }, cell: i => { const t = i.row.original, first = t.title || (t.email && t.email.subject) || ''; return (
+    tcol.accessor('name', { header: L('Template', '模板'), meta: { width: 240 }, cell: i => { const t = i.row.original, first = (t.ws && t.ws.title) || t.title || (t.email && t.email.subject) || ''; return (
       <span className="flex min-w-0 flex-col">
         <Trunc text={t.name} className="font-medium text-primary hover:text-primary-hover hover:underline" onClick={() => m.openEd(t)} />
         <Trunc text={first} className="text-caption text-fg-secondary" />
       </span>
     ) } }),
     tcol.display({ id: 'fmt', header: L('Channels', '通道'), meta: { width: 140 }, cell: i => <FmtChips list={tplFormats(i.row.original)} /> }),
-    tcol.display({ id: 'text', header: L('Text', '內容'), meta: { width: 300 }, cell: i => { const t = i.row.original, text = (t.content || htmlToText(t.email && t.email.html)).replace(/\s+/g, ' '); return <Trunc text={text} className="text-fg-secondary" /> } }),
+    tcol.display({ id: 'text', header: L('Text', '內容'), meta: { width: 300 }, cell: i => { const t = i.row.original, text = ((t.ws && htmlToText(t.ws.html)) || t.content || htmlToText(t.email && t.email.html)).replace(/\s+/g, ' '); return <Trunc text={text} className="text-fg-secondary" /> } }),
     // who changed it last and when (2026-11-23)
     tcol.accessor('updated', { header: L('Last update', '最後更新'), meta: { width: 200 }, cell: i => { const x = i.row.original, p = PMAP[x.updater || x.owner] || PEOPLE[0]; return <Two a={pname(p)} b={<span className="tabular-nums">{x.updated}</span>} /> } }),  // the name, then the date and time, no avatar (2026-11-23)
     // the personal space holds only your own templates, so Created by appears in team spaces only
@@ -183,6 +195,17 @@ function TplEditor({ m }: { m: TCtl }) {
         <Section title={L('Content', '內容')} sub={L('Fill in the channels you need. Only the text is saved.', '填寫需要的通道就好，模板只存文字。')}>
           <div className="flex flex-col gap-[calc(var(--layout-space-loose)*2)]">
             {ed.tried && e.formats ? <Banner tone="error">{e.formats}</Banner> : null}
+            {/* tWorkspace announcement first, as in New message step 2 (study, 2026-12-03) */}
+            {SHOW_WS ? (
+              <FormatBlock title={CHN[WS_KEY].name} icon={CHN[WS_KEY].icon}>
+                <FormField id="t-wtitle" label={L('Title', '標題')} count={ed.wTitle.length + ' / ' + LIM.wTitle} over={ed.wTitle.length > LIM.wTitle} error={show('wtitle')}>
+                  <Input id="t-wtitle" disabled={ro} value={ed.wTitle} error={!!show('wtitle')} onChange={ev => m.setEd({ wTitle: ev.target.value })} />
+                </FormField>
+                <FormField id="t-wbody" label={L('Content', '內容')} hint={L('Supports links, lists, tables, and pictures.', '支援連結、清單、表格、圖片。')} error={show('wbody')}>
+                  <RichText id="t-wbody" rich seedKey={'twrte-' + ed.htmlKey} html={ed.wHtml} label={L('Content', '內容')} readOnly={ro} error={!!show('wbody')} onInput={(h, t) => m.setEd({ wHtml: h, wText: t.trim() ? t : '' })} />
+                </FormField>
+              </FormatBlock>
+            ) : null}
             <FormatBlock title={CHN.push.name} icon={CHN.push.icon}>
               <FormField id="t-sender" label={L('Sender', '寄件人')} count={ed.sender.length + ' / ' + LIM.sender} over={ed.sender.length > LIM.sender} hint={<><span className="font-medium text-foreground">{L('English only.', '只能輸入英文。')}</span>{L(' Recipients see this name as the notification source in the Mobile notifications app (PNS).', '收件人會在 Mobile notifications App（PNS）看到這個名稱作為通知來源。')}</>} error={show('sender')}>
                 <Input id="t-sender" disabled={ro} value={ed.sender} error={!!show('sender')} onChange={ev => m.setEd({ sender: ev.target.value })} placeholder={L('e.g. ESH Emergency', '例如：ESH Emergency')} />
@@ -199,7 +222,7 @@ function TplEditor({ m }: { m: TCtl }) {
                 <Textarea id="t-sms" rows={2} disabled={ro} value={ed.sms} error={!!show('sms')} onChange={ev => m.setEd({ sms: ev.target.value })} />
               </FormField>
             </FormatBlock>
-            <FormatBlock title={CHN.desktop.name} icon={CHN.desktop.icon}>
+            {WS_REPLACE ? null : <FormatBlock title={CHN.desktop.name} icon={CHN.desktop.icon}>
               <FormField id="t-dsender" label={L('Sender (Optional)', '寄件人（選填）')} count={ed.dSender.length + ' / ' + LIM.sender} over={ed.dSender.length > LIM.sender} error={show('dsender')}>
                 <Input id="t-dsender" disabled={ro} value={ed.dSender} error={!!show('dsender')} onChange={ev => m.setEd({ dSender: ev.target.value })} />
               </FormField>
@@ -209,7 +232,7 @@ function TplEditor({ m }: { m: TCtl }) {
               <FormField id="t-dcontent" label={L('Content', '內容')} count={fmtN(ed.dContent.length) + ' / ' + LIM.desktop} over={ed.dContent.length > LIM.desktop} hint={L('Supports Chinese, English, and numbers only.', '僅支援中文、英文、數字。')} error={show('dcontent')}>
                 <Textarea id="t-dcontent" rows={3} disabled={ro} value={ed.dContent} error={!!show('dcontent')} onChange={ev => m.setEd({ dContent: ev.target.value })} />
               </FormField>
-            </FormatBlock>
+            </FormatBlock>}
             <FormatBlock title="Email" icon={CHN.email.icon}>
               <FormField id="t-subject" label={L('Subject', '主旨')} count={ed.subject.length + ' / ' + LIM.subject} over={ed.subject.length > LIM.subject} error={show('subject')}>
                 <Input id="t-subject" disabled={ro} value={ed.subject} error={!!show('subject')} onChange={ev => m.setEd({ subject: ev.target.value })} />

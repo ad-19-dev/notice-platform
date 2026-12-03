@@ -1,5 +1,5 @@
 // Send flow state and rules: receivers, reach per channel, approvals and validation.
-import {
+import { tplHasWs,
   CAP, CH_ORDER, ICSD, LIM, ORGS, PMAP, SUPERVISOR, addMin, flatten, fromIso, fmtN, htmlToText, isExtPhone, joinList, plural,
   smsMax, smsWide, tplHasEmail, tplHasNotif, type Channel, type Group, type Person, type Tag, type Template,
 } from './data'
@@ -200,6 +200,8 @@ export const msgErr = (e: Errs) => e.sender || e.title || e.content || e.dsender
 export function tplFit(c: Compose, t: Template) {
   const fills: string[] = [], gaps: string[] = []
   const notif = L('notification', '通知'), smsW = 'SMS', emailW = 'Email'
+  // tWorkspace announcement (study): its own text, or else the template's email
+  if (wsOn(c)) (tplHasWs(t) || tplHasEmail(t) ? fills : gaps).push(L('tWorkspace announcement', 'tWorkspace 公告'))
   if (hasNotif(c)) (tplHasNotif(t) ? fills : gaps).push(notif)
   if (smsOn(c)) ((t.sms || '').trim() ? fills : gaps).push(smsW)
   if (c.ch.email) {

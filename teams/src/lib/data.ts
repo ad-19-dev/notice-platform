@@ -13,7 +13,7 @@ export const ICSD = true
 export const SPLIT = import.meta.env.MODE !== 'legacy'
 // a record's details open in a large dialog (the Detail modal, default since 2026-11-11) instead of the side panel
 import { WS_ADD, WS_REPLACE } from './variant'
-import { IMG_FAMILY, IMG_RELEASE } from '../tnotice/images'
+import { IMG_FAMILY, IMG_OUTAGE, IMG_RELEASE } from '../tnotice/images'
 export const MODAL = import.meta.env.MODE !== 'legacy'
 export const ME = 'p01'
 export const SUPERVISOR = 'Jimmy Chen 陳志明'
@@ -56,6 +56,8 @@ export interface Template {
   id: string; name: string; sender: string; title: string; content: string; sms: string
   // Desktop notifications' own text (2026-11-23, the editor matches New message step 2); not set = the Mobile notifications text
   dSender?: string; dTitle?: string; dContent?: string
+  // tWorkspace announcement's own title and formatted content (study, 2026-12-03)
+  ws?: { title: string; html: string } | null
   email: EmailBody; shared: [string, string][]; updated: string; owner: string; fresh?: number
   updater?: string   // who changed it last (2026-11-23); the owner when not set
   // the team it belongs to; null means the owner's personal space
@@ -398,8 +400,9 @@ export function tplHasNotif(t: Template) { return !!((t.title || '').trim() || (
 export function tplDesk(t: Template) { return t.dTitle === undefined && t.dContent === undefined && t.dSender === undefined ? { sender: t.sender || '', title: t.title || '', content: t.content || '' } : { sender: t.dSender || '', title: t.dTitle || '', content: t.dContent || '' } }
 export function tplHasDesk(t: Template) { const d = tplDesk(t); return !!(d.title.trim() || d.content.trim()) }
 export function tplHasEmail(t: Template) { return !!(t.email && t.email.mode === 'own') }
-export type Fmt = 'push' | 'desktop' | 'sms' | 'email'
-export function tplFormats(t: Template): Fmt[] { const f: Fmt[] = []; if (tplHasNotif(t)) f.push('push'); if (tplHasDesk(t)) f.push('desktop'); if ((t.sms || '').trim()) f.push('sms'); if (tplHasEmail(t)) f.push('email'); return f }
+export type Fmt = 'push' | 'desktop' | 'sms' | 'email' | 'workspace'
+export function tplHasWs(t: Template) { return !!(t.ws && (t.ws.title.trim() || t.ws.html.trim())) }
+export function tplFormats(t: Template): Fmt[] { const f: Fmt[] = []; if (tplHasWs(t)) f.push('workspace'); if (tplHasNotif(t)) f.push('push'); if (tplHasDesk(t)) f.push('desktop'); if ((t.sms || '').trim()) f.push('sms'); if (tplHasEmail(t)) f.push('email'); return f }
 
 // ---------- messages ----------
 const R = (r: Omit<Row, 'sms' | 'channels'> & { channel: string; smsText?: string }): Row => {
@@ -476,7 +479,13 @@ GROUPS.push(
 GSEED.g9 = { m: ['p01', 'p02', 'p03', 'p08', 'p10', 'p17', 'p22'], fill: [], col: [['p01', 'Owner']] }
 // tNotice study (2026-11-24): a template with a formatted body (picture, table, quote) in UX Team
 if (WS_ADD || WS_REPLACE) TEMPLATES.push({ id: 't13', name: 'Team event announcement', sender: 'UX Team', title: '', content: '', sms: '', email: { mode: 'own', subject: '[Event]: [date], [time]', html: '<figure><img src="' + IMG_FAMILY + '" alt="Event banner" /></figure><p>Join us for <b>[event]</b> on <b>[date]</b> at [place].</p><p><b>Program</b></p><table><thead><tr><th>Time</th><th>What</th></tr></thead><tbody><tr><td>[time]</td><td>[activity]</td></tr><tr><td>[time]</td><td>[activity]</td></tr></tbody></table><p>Sign up by <u>[deadline]</u> on the <a href="https://tworkspace/ux">UX Team page</a>.</p>' }, shared: [], updated: '2026/11/24 09:00', owner: 'p01' })
-const TPL_TEAM: Record<string, string> = { t1: 'tm2', t3: 'tm2', t2: 'tm3', t4: 'tm1', t8: 'tm1', t9: 'tm1', t5: 'tm5', t12: 'tm4', t13: 'tm4' }
+// tWorkspace announcement templates in the fourth-channel version (2026-12-03, copy from the PM's Outlook Mobile App
+// outage notice), Chinese and English, in UX Team; their only channel is tWorkspace announcement
+if (WS_ADD) TEMPLATES.push(
+  { id: 't14', name: 'Service outage notice (中文)', sender: '', title: '', content: '', sms: '', email: { mode: 'same' }, ws: { title: 'Outlook Mobile App 異常公告', html: '<p>Outlook Mobile App 服務目前處於異常狀況。部分同仁可能會無法使用，請暫時改用 tMail 2.0 或電腦操作。修復期間，若有任何其他問題，請聯絡 <a href="https://tworkspace/gsc">GSC</a> 協助，謝謝！</p><figure><img src="' + IMG_OUTAGE + '" alt="服務維修中示意圖" /></figure><p><b>原因</b></p><p>微軟後端服務異常，導致部分同仁 Outlook Mobile App 無法使用。</p><p><b>影響地區與使用者</b></p><p>全球 Outlook Mobile App 使用者。</p><p><b>協助</b></p><p>如有其它問題請聯繫 IT Helpdesk（<a href="https://tworkspace/gsc">GSC</a>）。</p>' }, shared: [], updated: '2026/12/03 16:05', owner: 'p01' },
+  { id: 't15', name: 'Service outage notice (English)', sender: '', title: '', content: '', sms: '', email: { mode: 'same' }, ws: { title: 'Outlook Mobile App Anomaly Notification', html: '<p>The Outlook Mobile App service is currently experiencing an outage. Some colleagues may temporarily be unable to use the app. Please switch to tMail 2.0 or use Outlook Desktop. During this maintenance period, if you have any other questions, please contact <a href="https://tworkspace/gsc">GSC</a> for assistance. Thank you!</p><figure><img src="' + IMG_OUTAGE + '" alt="Service under maintenance illustration" /></figure><p><b>Cause</b></p><p>An issue with Microsoft’s backend services has caused the Outlook Mobile App to be unavailable for some colleagues.</p><p><b>Impacted Regions and Users</b></p><p>Global Outlook Mobile App users.</p><p><b>Assistance</b></p><p>If you have any other issues, please contact the IT Helpdesk at <a href="https://tworkspace/gsc">GSC</a>.</p>' }, shared: [], updated: '2026/12/03 16:05', owner: 'p01' },
+)
+const TPL_TEAM: Record<string, string> = { t1: 'tm2', t3: 'tm2', t2: 'tm3', t4: 'tm1', t8: 'tm1', t9: 'tm1', t5: 'tm5', t12: 'tm4', t13: 'tm4', t14: 'tm4', t15: 'tm4' }
 TEMPLATES.forEach(t => { t.team = TPL_TEAM[t.id] || null })
 const GROUP_TEAM: Record<string, string> = { g1: 'tm2', g2: 'tm1', g3: 'tm1', g4: 'tm3', g6: 'tm4', g7: 'tm5' }
 GROUPS.forEach(g => { g.team = GROUP_TEAM[g.id] || null })

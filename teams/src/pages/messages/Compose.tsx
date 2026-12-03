@@ -347,7 +347,7 @@ function TplChoice({ m }: { m: SendCtl }) {
   const app = useApp(), c = m.s.c
   const [useTpl, setUseTpl] = React.useState(!!c.tplId)
   const list = app.templates.filter(t => tplInSpace(t))
-  const chsOf = (t: Template): Channel[] => { const f = tplFormats(t), l: Channel[] = []; if (f.indexOf('push') >= 0) l.push('push'); if (f.indexOf('desktop') >= 0) l.push('desktop'); if (f.indexOf('email') >= 0) l.push('email'); if (f.indexOf('sms') >= 0) l.push('sms'); return l }
+  const chsOf = (t: Template): Channel[] => { const f = tplFormats(t), l: Channel[] = []; if (f.indexOf('workspace') >= 0) l.push('workspace'); if (f.indexOf('push') >= 0) l.push('push'); if (f.indexOf('desktop') >= 0) l.push('desktop'); if (f.indexOf('email') >= 0) l.push('email'); if (f.indexOf('sms') >= 0) l.push('sms'); return l }
   const pick = (v: string) => { if (v === 'new') { setUseTpl(false); if (c.tplId) m.clearTemplate() } else setUseTpl(true) }
   return (
     // the template field sits right after its radio and stays disabled until "Use template" is picked

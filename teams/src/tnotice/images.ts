@@ -65,3 +65,32 @@ export const IMG_RELEASE = uri(`<svg xmlns="http://www.w3.org/2000/svg" width="7
   <text x="396" y="270" ${FONT} font-size="13" fill="#9aa1ab">9F-Lake · booked</text>
   <rect x="380" y="200" width="4" height="26" fill="#1b6fd1"/>
 </svg>`)
+
+// service outage illustration (2026-12-03, redrawn after the PM's sample for the Outlook Mobile App notice): a purple
+// app window with a wrench, a traffic cone in front, a person carrying a gear, two gears and soft shapes behind
+export const IMG_OUTAGE = uri(`<svg xmlns="http://www.w3.org/2000/svg" width="720" height="480" viewBox="0 0 720 480">
+  <rect width="720" height="480" fill="#ffffff"/>
+  <circle cx="370" cy="250" r="200" fill="#f1f2f8"/>
+  <path d="M168 210 C150 120 230 70 290 100 C320 115 318 170 300 210 Z" fill="#3b46c4"/>
+  <path d="M175 160 C205 150 240 165 262 190" fill="none" stroke="#5c68e0" stroke-width="3"/>
+  <path d="M300 112 C290 60 330 30 358 40 C392 52 392 100 380 140 L320 150 Z" fill="#f2c335"/>
+  <path d="M215 330 L215 405 L520 405 L520 330" fill="#dfe2ec"/>
+  <rect x="196" y="400" width="340" height="16" rx="6" fill="#e9ebf2"/>
+  <rect x="210" y="140" width="290" height="230" rx="14" fill="#b9a2f0"/>
+  <rect x="210" y="140" width="290" height="40" rx="14" fill="#7d63e6"/>
+  <rect x="210" y="164" width="290" height="16" fill="#7d63e6"/>
+  <circle cx="234" cy="160" r="6" fill="#fff"/><circle cx="254" cy="160" r="6" fill="#fff"/><circle cx="274" cy="160" r="6" fill="#fff"/>
+  <circle cx="355" cy="250" r="50" fill="#ffffff"/>
+  <path d="M378 226 a18 18 0 0 0 -24 22 l-30 30 a8 8 0 0 0 12 12 l30 -30 a18 18 0 0 0 22 -24 l-11 11 l-10 -3 l-3 -10 Z" fill="#232a6b"/>
+  <rect x="290" y="318" width="130" height="22" rx="6" fill="#ffffff"/>
+  <path d="M357 335 L382 405 L332 405 Z" fill="#f28c38"/>
+  <path d="M347 362 L367 362 L372 377 L342 377 Z" fill="#ffffff"/>
+  <rect x="318" y="402" width="78" height="12" rx="4" fill="#f28c38"/>
+  <g transform="translate(445 165)"><circle r="34" fill="none" stroke="#e8708a" stroke-width="16" stroke-dasharray="9 6"/><circle r="22" fill="none" stroke="#e8708a" stroke-width="10"/></g>
+  <g transform="translate(478 255)"><circle r="40" fill="none" stroke="#e8708a" stroke-width="18" stroke-dasharray="10 7"/><circle r="26" fill="none" stroke="#e8708a" stroke-width="12"/></g>
+  <path d="M468 316 C462 340 468 356 476 370 L502 370 C498 350 502 334 494 316 Z" fill="#4c5be0"/>
+  <path d="M448 286 C456 270 466 266 472 272 L472 320 Z M506 272 C514 266 524 276 520 290 L492 320 Z" fill="#4c5be0"/>
+  <circle cx="482" cy="304" r="10" fill="#f2b38a"/><path d="M472 300 a10 10 0 0 1 20 0 Z" fill="#2c1f4f"/>
+  <path d="M478 368 L462 430 L474 432 L490 380 L500 432 L512 430 L500 368 Z" fill="#2c1f4f"/>
+  <path d="M458 430 h18 v6 h-22 Z M498 430 h18 v6 h-22 Z" fill="#1c1430"/>
+</svg>`)

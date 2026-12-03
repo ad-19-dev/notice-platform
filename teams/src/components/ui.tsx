@@ -93,6 +93,7 @@ export function ChIcons({ list }: { list: Channel[] }) {
 // Mobile notifications, Desktop notifications (each its own text since 2026-11-23), then Email and SMS
 export function FmtChips({ list }: { list: Fmt[] }) {
   const chs: Channel[] = []
+  if (list.indexOf('workspace') >= 0) chs.push('workspace')
   if (list.indexOf('push') >= 0) chs.push('push')
   if (list.indexOf('desktop') >= 0) chs.push('desktop')
   if (list.indexOf('email') >= 0) chs.push('email')

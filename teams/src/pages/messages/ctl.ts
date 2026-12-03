@@ -366,7 +366,8 @@ export function makeSendCtl(get: () => SendState, set: (p: Partial<SendState> | 
       const sub = own ? t.email.subject || '' : (t.title || ''), body = own ? t.email.html || '' : textToHtml(t.content)
       const d = tplDesk(t)
       // tNotice (study): filled from the template's email subject and formatted body (templates have no tNotice text of their own)
-      const ws = wsOn(c) ? { wTitle: sub, wHtml: body, wText: htmlToText(body) } : {}
+      const wsT = t.ws && (t.ws.title.trim() || t.ws.html.trim()) ? t.ws : null
+      const ws = wsOn(c) ? (wsT ? { wTitle: wsT.title, wHtml: wsT.html, wText: htmlToText(wsT.html) } : { wTitle: sub, wHtml: body, wText: htmlToText(body) }) : {}
       m.setC({ tplId: t.id, sender: t.sender || c.sender, title: t.title || '', content: t.content || '', dSender: d.sender || c.dSender, dTitle: d.title, dContent: d.content, smsText: t.sms || '', emailMode: own ? 'own' : 'same', ...seedEmail(c, sub, body), ...ws })
       set({ tp: null, cf: null })
       if (!quiet) flash(L('Template applied', '已套用模板'), 'ok')
