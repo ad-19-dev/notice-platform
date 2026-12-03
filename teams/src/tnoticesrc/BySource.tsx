@@ -40,10 +40,11 @@ const plural = (n: number, w: string) => n + ' ' + w + (n === 1 ? '' : 's')
 const SrcAvatar = ({ s, size = 32 }: { s: Source; size?: number }) => <Avatar size={size} shape="square" alt={s.name} color={s.color} aria-hidden />
 const AppTag = () => <Tag size="sm" color="blue" className="shrink-0">APP</Tag>
 
-function IconBtn({ icon, label, onClick, disabled }: { icon: LucideIcon; label: string; onClick?: () => void; disabled?: boolean }) {
+// tertiary: outlined (Mark all as read, 2026-12-03); otherwise a plain text button (Back)
+function IconBtn({ icon, label, onClick, disabled, tertiary }: { icon: LucideIcon; label: string; onClick?: () => void; disabled?: boolean; tertiary?: boolean }) {
   return (
     <Tooltip>
-      <TooltipTrigger asChild><Button variant="text" size="sm" iconOnly startIcon={icon} aria-label={label} disabled={disabled} onClick={onClick} /></TooltipTrigger>
+      <TooltipTrigger asChild><Button variant={tertiary ? 'tertiary' : 'text'} size="sm" iconOnly startIcon={icon} aria-label={label} disabled={disabled} onClick={onClick} /></TooltipTrigger>
       <TooltipContent>{label}</TooltipContent>
     </Tooltip>
   )
@@ -88,7 +89,7 @@ export default function BySource() {
       </div>
       <div className="flex shrink-0 items-center gap-2 px-[var(--layout-space-loose)] py-[var(--layout-space-tight)]">
         <Input size="sm" type="search" startIcon={Search} value={q} onChange={e => setQ(e.target.value)} placeholder="Search sources or notices" aria-label="Search sources or notices" className="min-w-0 flex-1" />
-        <IconBtn icon={CheckCheck} label="Mark all as read" disabled={!unreadAll} onClick={readEverything} />
+        <IconBtn tertiary icon={CheckCheck} label="Mark all as read" disabled={!unreadAll} onClick={readEverything} />
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto pb-[var(--layout-space-loose)]">
         {rows.length ? (
@@ -202,8 +203,8 @@ function SourceNotices({ s, notes, onRead, onReadAll, lead, narrow }: { s: Sourc
           <span className="truncate text-caption text-fg-secondary">{s.org} · {plural(notes.length, 'notice')} · {unread} unread</span>
         </div>
         {narrow
-          ? <IconBtn icon={CheckCheck} label="Mark all as read" disabled={!unread} onClick={onReadAll} />
-          : <Button variant="text" size="sm" startIcon={CheckCheck} disabled={!unread} onClick={onReadAll}>Mark all as read</Button>}
+          ? <IconBtn tertiary icon={CheckCheck} label="Mark all as read" disabled={!unread} onClick={onReadAll} />
+          : <Button variant="tertiary" size="sm" startIcon={CheckCheck} disabled={!unread} onClick={onReadAll}>Mark all as read</Button>}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto flex w-full max-w-[880px] flex-col gap-2 px-[var(--layout-space-loose)] pb-[var(--layout-space-bottom)] pt-[var(--layout-space-loose)]">
