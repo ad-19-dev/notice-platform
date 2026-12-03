@@ -223,12 +223,13 @@ function SourceNotices({ s, notes, onRead, onReadAll, lead, narrow }: { s: Sourc
   )
 }
 
-// a notice as a card: urgent ones red with a solid Urgent tag and a pin; unread ones with a blue edge and dot;
+// a notice as a card: urgent ones red with a solid Urgent tag and a pin; unread ones with a blue dot (no coloured
+// left edge: the DS doesn't use one, 2026-12-03);
 // the summary line is an AI summary (sparkles). Opens in place to show the full content.
 function NoticeCard({ n, open, onToggle }: { n: Notice; open: boolean; onToggle: () => void }) {
   return (
     <div className={cn('overflow-hidden rounded-lg border',
-      n.urgent ? 'border-error/40 border-l-[3px] border-l-error bg-error-subtle' : !n.read ? 'border-divider border-l-[3px] border-l-primary bg-surface' : 'border-divider bg-surface')}>
+      n.urgent ? 'border-error/40 bg-error-subtle' : 'border-divider bg-surface')}>
       <button type="button" aria-expanded={open} onClick={onToggle} className="flex w-full flex-col gap-1.5 px-4 py-3 text-left outline-none hover:bg-neutral-hover/60 focus-visible:focus-ring-inset">
         <span className="flex items-start gap-2">
           <span className={cn('min-w-0 flex-1 text-body-lg', !n.read ? 'font-semibold' : 'font-medium')}>
