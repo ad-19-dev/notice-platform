@@ -1,41 +1,49 @@
-// tNotice, grouped by source (design proposal, 2026-12-03). A separate prototype; tNotice itself (src/tnotice/) is unchanged.
-//   left:  tNotice and the panel toggle; search; a Pinned area (urgent sources, ESH Emergency) apart from the other
-//          sources. Each source shows its latest notice's title and time and how many are unread; app integrations
-//          (tKMS, tTask) carry an "APP" tag.
-//   right: the picked source's notices (a list, not one notice): title and date, a red Urgent tag on urgent ones, a
-//          one-line summary with an icon, a blue dot while unread, and Mark all as read at the top right. A notice
-//          opens in place to show its full content (and is then read).
+// tNotice, grouped by source (design proposal, 2026-12-03; second pass the same day, following the proposal's mock-up).
+// A separate prototype; tNotice itself (src/tnotice/) is unchanged.
+//   left:  All / Unread tabs (Unread with a count), search with Mark all as read beside it, a Pinned area (ESH Emergency)
+//          and the other sources under Notices. Each source: name, APP tag for app integrations (tKMS, tTask, eHR),
+//          the latest notice's time, its title, then "n notices" and the unread count.
+//   right: the source's name with who runs it and how many notices / unread, Mark all as read at the top right; urgent
+//          notices pinned on top (red card, solid Urgent tag), then the rest grouped by date, each a card with title,
+//          time, an AI summary line (sparkles icon) and, while unread, a blue edge and dot. A card opens in place to show
+//          the full content and is then read.
 // Under 768px one panel at a time.
 import * as React from 'react'
 import {
-  Avatar, Badge, Button, ChromeHeader, Empty, Input, ResizeHandle, Tag, Toaster, Tooltip, TooltipContent, TooltipTrigger, cn, toast,
+  Avatar, Badge, Button, Empty, Input, ResizeHandle, Tabs, TabsList, TabsTrigger, Tag, Toaster, Tooltip, TooltipContent, TooltipTrigger, cn, toast,
   useIsNarrowViewport,
 } from '@qijenchen/design-system'
-import {
-  AlertTriangle, ArrowLeft, CalendarDays, CheckCheck, ChevronDown, FileText, Gift, Info, ListChecks, MailOpen, PanelLeft, Pin, Search, SearchX,
-  Sparkles, Wrench, type LucideIcon,
-} from 'lucide-react'
+import { ArrowLeft, CheckCheck, MailOpen, Pin, Search, SearchX, Sparkles, type LucideIcon } from 'lucide-react'
 import '../components/richtext.css'
-import { NOTICES, SOURCES, TODAY, YESTERDAY, srcById, type Kind, type Notice, type Source } from './data'
+import { NOTICES, SOURCES, TODAY, YESTERDAY, srcById, type Notice, type Source } from './data'
 
+type Show = 'all' | 'unread'
 const say = (title: string) => toast({ variant: 'success', title })
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const day = (at: string) => at.slice(0, 10)
+const dateOf = (at: string) => { const [y, m, d] = day(at).split('/').map(Number); return new Date(y, m - 1, d) }
+const daysAgo = (at: string) => Math.round((dateOf(TODAY).getTime() - dateOf(at).getTime()) / 864e5)
 // on a source: the time today, "Yesterday", then the date
-const shortWhen = (at: string) => day(at) === TODAY ? at.slice(11) : day(at) === YESTERDAY ? 'Yesterday' : MON[+at.slice(5, 7) - 1] + ' ' + +at.slice(8, 10)
-const KIND_ICON: Record<Kind, LucideIcon> = { alert: AlertTriangle, event: CalendarDays, info: Info, update: Sparkles, maintenance: Wrench, task: ListChecks, doc: FileText, benefit: Gift }
-
-function SrcAvatar({ s, size = 32 }: { s: Source; size?: number }) {
-  // decorative: the name is always written next to it
-  return <Avatar size={size} shape="square" alt={s.name} color={s.color} aria-hidden />
+const srcWhen = (at: string) => day(at) === TODAY ? at.slice(11) : day(at) === YESTERDAY ? 'Yesterday' : MON[+at.slice(5, 7) - 1] + ' ' + +at.slice(8, 10)
+// on a notice card: the time today, otherwise 11/21
+const cardWhen = (at: string) => day(at) === TODAY ? at.slice(11) : +at.slice(5, 7) + '/' + +at.slice(8, 10)
+function bucket(at: string) {
+  if (day(at) === TODAY) return 'Today'
+  if (day(at) === YESTERDAY) return 'Yesterday'
+  if (daysAgo(at) < 7) return 'Earlier this week'
+  if (at.slice(0, 7) === TODAY.slice(0, 7)) return 'Earlier this month'
+  return MON[+at.slice(5, 7) - 1] + ' ' + at.slice(0, 4)
 }
-// an app integration's tag beside its name
-const AppTag = () => <Tag size="sm" color="neutral" className="shrink-0">APP</Tag>
+const plural = (n: number, w: string) => n + ' ' + w + (n === 1 ? '' : 's')
 
-function IconBtn({ icon, label, onClick }: { icon: LucideIcon; label: string; onClick?: () => void }) {
+// decorative: the name is always written next to it
+const SrcAvatar = ({ s, size = 32 }: { s: Source; size?: number }) => <Avatar size={size} shape="square" alt={s.name} color={s.color} aria-hidden />
+const AppTag = () => <Tag size="sm" color="blue" className="shrink-0">APP</Tag>
+
+function IconBtn({ icon, label, onClick, disabled }: { icon: LucideIcon; label: string; onClick?: () => void; disabled?: boolean }) {
   return (
     <Tooltip>
-      <TooltipTrigger asChild><Button variant="tertiary" size="sm" iconOnly startIcon={icon} aria-label={label} onClick={onClick} /></TooltipTrigger>
+      <TooltipTrigger asChild><Button variant="text" size="sm" iconOnly startIcon={icon} aria-label={label} disabled={disabled} onClick={onClick} /></TooltipTrigger>
       <TooltipContent>{label}</TooltipContent>
     </Tooltip>
   )
@@ -43,66 +51,74 @@ function IconBtn({ icon, label, onClick }: { icon: LucideIcon; label: string; on
 
 export default function BySource() {
   const [list, setList] = React.useState<Notice[]>(NOTICES)
+  const [show, setShow] = React.useState<Show>('all')
   const [srcId, setSrcId] = React.useState<string | null>('tm3')
   const [q, setQ] = React.useState('')
-  const [width, setWidth] = React.useState(360)
-  const [folded, setFolded] = React.useState(false)
+  const [width, setWidth] = React.useState(380)
   const narrow = useIsNarrowViewport()
-  // on a phone the list shows first
   const [phoneOpen, setPhoneOpen] = React.useState(false)
 
   const t = q.trim().toLowerCase()
   const notesOf = (id: string) => list.filter(n => n.src === id).sort((a, b) => b.at.localeCompare(a.at))
-  // sources by their latest notice; search matches a source's name or any of its notice titles
+  const unreadAll = list.filter(n => !n.read).length
+  // sources by their latest notice; Unread keeps the sources with something unread (and the one that's open);
+  // search matches a source's name or any of its notice titles
   const rows = SOURCES
     .map(s => ({ s, notes: notesOf(s.id) }))
-    .filter(x => x.notes.length && (!t || x.s.name.toLowerCase().indexOf(t) >= 0 || x.notes.some(n => n.title.toLowerCase().indexOf(t) >= 0)))
+    .filter(x => x.notes.length && (show === 'all' || x.s.id === srcId || x.notes.some(n => !n.read)))
+    .filter(x => !t || x.s.name.toLowerCase().indexOf(t) >= 0 || x.notes.some(n => n.title.toLowerCase().indexOf(t) >= 0))
     .sort((a, b) => b.notes[0].at.localeCompare(a.notes[0].at))
   const pinned = rows.filter(x => x.s.pinned), others = rows.filter(x => !x.s.pinned)
   const src = srcId ? srcById(srcId) : null
 
   const pick = (id: string) => { setSrcId(id); setPhoneOpen(true) }
   const read = (id: string) => setList(l => l.map(n => n.id === id ? { ...n, read: true } : n))
-  const readAll = (id: string) => { setList(l => l.map(n => n.src === id ? { ...n, read: true } : n)); say('All marked as read') }
-
-  const toggle = <IconBtn icon={PanelLeft} label={folded ? 'Show sources' : 'Hide sources'} onClick={() => setFolded(f => !f)} />
+  const readSrc = (id: string) => { setList(l => l.map(n => n.src === id ? { ...n, read: true } : n)); say('All marked as read') }
+  const readEverything = () => { setList(l => l.map(n => ({ ...n, read: true }))); say('All marked as read') }
 
   const left = (
     <section aria-label="Sources" className="flex h-full min-h-0 flex-col">
-      <ChromeHeader className="bg-surface">
-        <span className="min-w-0 flex-1 truncate text-body-lg font-bold">tNotice</span>
-        {narrow ? null : toggle}
-      </ChromeHeader>
-      <div className="shrink-0 px-[var(--layout-space-loose)] py-[var(--layout-space-tight)]">
-        <Input size="sm" type="search" startIcon={Search} value={q} onChange={e => setQ(e.target.value)} placeholder="Search sources and notices" aria-label="Search sources and notices" />
+      <div className="shrink-0 px-[var(--layout-space-loose)] pt-2">
+        <Tabs value={show} onValueChange={v => setShow(v as Show)}>
+          <TabsList aria-label="Show">
+            <TabsTrigger value="all">All</TabsTrigger>
+            <TabsTrigger value="unread" badge={unreadAll ? <Badge count={unreadAll} variant="critical" /> : undefined}>Unread</TabsTrigger>
+          </TabsList>
+        </Tabs>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto border-t border-divider pb-[var(--layout-space-loose)]">
+      <div className="flex shrink-0 items-center gap-2 px-[var(--layout-space-loose)] py-[var(--layout-space-tight)]">
+        <Input size="sm" type="search" startIcon={Search} value={q} onChange={e => setQ(e.target.value)} placeholder="Search sources or notices" aria-label="Search sources or notices" className="min-w-0 flex-1" />
+        <IconBtn icon={CheckCheck} label="Mark all as read" disabled={!unreadAll} onClick={readEverything} />
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto pb-[var(--layout-space-loose)]">
         {rows.length ? (
           <>
             {pinned.length ? (
-              // Pinned: urgent sources stay on top, on a light red band so they read apart from the rest
-              <div className="border-b border-divider bg-error-subtle/40">
+              <>
                 <GroupLabel icon={Pin}>Pinned</GroupLabel>
                 <SourceList rows={pinned} cur={srcId} onPick={pick} />
-              </div>
+              </>
             ) : null}
             {others.length ? (
               <>
-                <GroupLabel>Sources</GroupLabel>
+                <GroupLabel>Notices</GroupLabel>
                 <SourceList rows={others} cur={srcId} onPick={pick} />
               </>
             ) : null}
           </>
         ) : (
-          <div className="p-[var(--layout-space-loose)] pt-12"><Empty icon={SearchX} title="No matching sources" description="Try another word." action={<Button variant="secondary" size="sm" onClick={() => setQ('')}>Clear search</Button>} /></div>
+          <div className="p-[var(--layout-space-loose)] pt-12">
+            {t ? <Empty icon={SearchX} title="No matching sources" description="Try another word." action={<Button variant="secondary" size="sm" onClick={() => setQ('')}>Clear search</Button>} />
+              : <Empty icon={MailOpen} title="All caught up" description="You’ve read every notice." action={<Button variant="secondary" size="sm" onClick={() => setShow('all')}>Show all</Button>} />}
+          </div>
         )}
       </div>
     </section>
   )
 
   const right = src
-    ? <SourceNotices narrow={narrow} s={src} notes={notesOf(src.id)} onRead={read} onReadAll={() => readAll(src.id)}
-      lead={narrow ? <IconBtn icon={ArrowLeft} label="Back to sources" onClick={() => setPhoneOpen(false)} /> : folded ? toggle : null} />
+    ? <SourceNotices s={src} notes={notesOf(src.id)} onRead={read} onReadAll={() => readSrc(src.id)} narrow={narrow}
+      lead={narrow ? <IconBtn icon={ArrowLeft} label="Back to sources" onClick={() => setPhoneOpen(false)} /> : null} />
     : <div className="flex h-full items-center justify-center p-[var(--layout-space-loose)]"><Empty icon={MailOpen} title="Pick a source" description="Its notices show here." /></div>
 
   return (
@@ -111,15 +127,13 @@ export default function BySource() {
         <div className="h-full min-w-0 flex-1">{phoneOpen && src ? right : left}</div>
       ) : (
         <>
-          {folded ? null : (
-            <div id="tn-src" className="relative h-full shrink-0 border-r border-divider" style={{ width }}>
-              {left}
-              <div className="absolute inset-y-0 right-0">
-                <ResizeHandle direction="horizontal" position="end" value={width} min={300} max={520} ariaLabel="Resize the source list" ariaControls="tn-src" showLine={false} onValueChange={setWidth} />
-              </div>
+          <div id="tn-src" className="relative h-full shrink-0 border-r border-divider" style={{ width }}>
+            {left}
+            <div className="absolute inset-y-0 right-0">
+              <ResizeHandle direction="horizontal" position="end" value={width} min={320} max={520} ariaLabel="Resize the source list" ariaControls="tn-src" showLine={false} onValueChange={setWidth} />
             </div>
-          )}
-          <main className="h-full min-w-0 flex-1">{right}</main>
+          </div>
+          <main className="h-full min-w-0 flex-1 bg-canvas">{right}</main>
         </>
       )}
       <Toaster position="bottom-center" {...({ offset: 48 } as object)} />
@@ -135,29 +149,30 @@ function GroupLabel({ icon: I, children }: { icon?: LucideIcon; children: React.
   )
 }
 
-// one row per source: avatar, name (and APP), the latest notice's time; under it the latest title and the unread count
+// one row per source: name (APP) and the latest time; the latest title; "n notices" and the unread count
 function SourceList({ rows, cur, onPick }: { rows: { s: Source; notes: Notice[] }[]; cur: string | null; onPick: (id: string) => void }) {
   return (
     <ul className="flex flex-col">
       {rows.map(({ s, notes }) => {
-        const latest = notes[0], unread = notes.filter(n => !n.read).length, urgent = notes.some(n => n.urgent && !n.read), on = s.id === cur
+        // an urgent notice stays the one shown, as it's pinned at the top of the source
+        const latest = notes.find(n => n.urgent) || notes[0], unread = notes.filter(n => !n.read).length, on = s.id === cur
         return (
           <li key={s.id}>
             <button type="button" aria-current={on ? 'true' : undefined} onClick={() => onPick(s.id)}
-              aria-label={s.name + (s.app ? ', app' : '') + (unread ? ', ' + unread + ' unread' : '') + '. Latest: ' + latest.title}
+              aria-label={s.name + (s.app ? ', app' : '') + ', ' + plural(notes.length, 'notice') + (unread ? ', ' + unread + ' unread' : '') + '. Latest: ' + latest.title}
               className={cn('flex w-full gap-3 px-[var(--layout-space-loose)] py-3 text-left outline-none hover:bg-neutral-hover focus-visible:focus-ring-inset', on && 'bg-neutral-selected hover:bg-neutral-selected')}>
-              <SrcAvatar s={s} size={36} />
+              <SrcAvatar s={s} size={32} />
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="flex items-center gap-1.5">
-                  <span className={cn('min-w-0 truncate text-body', unread ? 'font-semibold text-foreground' : 'text-foreground')}>{s.name}</span>
+                  <span className={cn('min-w-0 flex-1 truncate text-body', unread ? 'font-semibold' : 'font-medium')}>{s.name}</span>
                   {s.app ? <AppTag /> : null}
-                  <span className="flex-1" />
-                  <span className={cn('shrink-0 text-caption tabular-nums', unread ? 'font-medium text-primary' : 'text-fg-secondary')}>{shortWhen(latest.at)}</span>
+                  <span className="shrink-0 text-caption tabular-nums text-fg-secondary">{srcWhen(latest.at)}</span>
+                  {s.pinned ? <Pin className="size-3.5 shrink-0 text-fg-secondary" aria-hidden /> : null}
                 </span>
-                <span className="flex items-center gap-2">
-                  <span className="min-w-0 flex-1 truncate text-caption text-fg-secondary">{latest.title}</span>
-                  {/* unread count; red while an urgent one is unread */}
-                  {unread ? <Badge count={unread} variant={urgent ? 'critical' : 'high'} /> : null}
+                <span className={cn('truncate text-caption', unread ? 'text-foreground' : 'text-fg-secondary')}>{latest.title}</span>
+                <span className="flex items-center gap-2 text-caption text-fg-secondary">
+                  {plural(notes.length, 'notice')}
+                  {unread ? <Badge count={unread} variant="critical" /> : null}
                 </span>
               </span>
             </button>
@@ -168,59 +183,70 @@ function SourceList({ rows, cur, onPick }: { rows: { s: Source; notes: Notice[] 
   )
 }
 
-// the picked source's notices, newest first; one opens in place
+// the picked source's notices: urgent ones pinned on top, then the rest by date
 function SourceNotices({ s, notes, onRead, onReadAll, lead, narrow }: { s: Source; notes: Notice[]; onRead: (id: string) => void; onReadAll: () => void; lead: React.ReactNode; narrow: boolean }) {
   const [open, setOpen] = React.useState<string | null>(null)
   React.useEffect(() => { setOpen(null) }, [s.id])
   const unread = notes.filter(n => !n.read).length
+  const top = notes.filter(n => n.urgent), rest = notes.filter(n => !n.urgent)
+  const card = (n: Notice) => <NoticeCard key={n.id} n={n} open={open === n.id} onToggle={() => { setOpen(open === n.id ? null : n.id); onRead(n.id) }} />
+  let last = ''
   return (
     <section aria-label={s.name} className="flex h-full min-h-0 flex-col">
-      <ChromeHeader className="bg-surface">
+      {/* the source: name, who runs it, how many notices and unread; Mark all as read on the right */}
+      <div className="flex shrink-0 items-center gap-3 border-b border-divider bg-surface px-[var(--layout-space-loose)] py-3">
         {lead}
-        <SrcAvatar s={s} size={24} />
-        <span className="flex min-w-0 flex-1 items-center gap-1.5">
-          <span className="truncate text-body-lg font-bold">{s.name}</span>
-          {s.app ? <AppTag /> : null}
-        </span>
+        <SrcAvatar s={s} size={40} />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <span className="flex min-w-0 items-center gap-1.5"><span className="truncate text-h5 font-bold">{s.name}</span>{s.app ? <AppTag /> : null}</span>
+          <span className="truncate text-caption text-fg-secondary">{s.org} · {plural(notes.length, 'notice')} · {unread} unread</span>
+        </div>
         {narrow
-          ? <IconBtn icon={CheckCheck} label="Mark all as read" onClick={unread ? onReadAll : undefined} />
-          : <Button variant="tertiary" size="sm" startIcon={CheckCheck} disabled={!unread} onClick={onReadAll}>Mark all as read</Button>}
-      </ChromeHeader>
+          ? <IconBtn icon={CheckCheck} label="Mark all as read" disabled={!unread} onClick={onReadAll} />
+          : <Button variant="text" size="sm" startIcon={CheckCheck} disabled={!unread} onClick={onReadAll}>Mark all as read</Button>}
+      </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex w-full max-w-[800px] flex-col px-[var(--layout-space-loose)] pb-[var(--layout-space-bottom)] pt-[var(--layout-space-loose)]">
-          <p className="pb-[var(--layout-space-tight)] text-body text-fg-secondary">{s.desc}</p>
-          <ul className="flex flex-col divide-y divide-divider border-y border-divider">
-            {notes.map(n => {
-              const I = KIND_ICON[n.kind], isOpen = open === n.id
-              return (
-                <li key={n.id}>
-                  <button type="button" aria-expanded={isOpen} onClick={() => { setOpen(isOpen ? null : n.id); onRead(n.id) }}
-                    className="relative flex w-full flex-col gap-1.5 py-3 pl-5 pr-2 text-left outline-none hover:bg-neutral-hover focus-visible:focus-ring-inset">
-                    {/* unread: a blue dot at the left */}
-                    {!n.read ? <span aria-label="Unread" className="absolute left-1.5 top-[20px] size-2 rounded-full bg-primary" /> : null}
-                    <span className="flex items-start gap-2">
-                      <span className={cn('min-w-0 flex-1 text-body-lg', !n.read ? 'font-semibold text-foreground' : 'text-foreground')}>
-                        {n.urgent ? <Tag size="sm" color="red" icon={AlertTriangle} className="mr-2 align-[2px]">Urgent</Tag> : null}
-                        {n.title}
-                      </span>
-                      <span className="hidden shrink-0 pt-0.5 text-caption tabular-nums text-fg-secondary sm:inline">{n.at}</span>
-                      <ChevronDown className={cn('mt-0.5 size-4 shrink-0 text-fg-secondary', isOpen && 'rotate-180')} aria-hidden />
-                    </span>
-                    {/* on a phone the date goes under the title */}
-                    <span className="text-caption tabular-nums text-fg-secondary sm:hidden">{n.at}</span>
-                    {/* the one-line summary, with an icon for what kind of notice it is */}
-                    <span className="flex min-w-0 items-center gap-1.5 text-body text-fg-secondary">
-                      <I className={cn('size-4 shrink-0', n.urgent ? 'text-error-text' : 'text-fg-secondary')} aria-hidden />
-                      <span className="truncate">{n.sum}</span>
-                    </span>
-                  </button>
-                  {isOpen ? <div className="mail-html tn-rich pb-4 pl-5 pr-2 pt-1 text-body-lg leading-relaxed text-foreground" dangerouslySetInnerHTML={{ __html: n.html }} /> : null}
-                </li>
-              )
-            })}
-          </ul>
+        <div className="mx-auto flex w-full max-w-[880px] flex-col gap-2 px-[var(--layout-space-loose)] pb-[var(--layout-space-bottom)] pt-[var(--layout-space-loose)]">
+          {top.map(card)}
+          {rest.map(n => {
+            const b = bucket(n.at), head = b !== last ? (last = b) : null
+            return (
+              <React.Fragment key={n.id}>
+                {head ? <div role="presentation" className="pb-1 pt-3 text-caption font-medium text-fg-secondary">{head}</div> : null}
+                {card(n)}
+              </React.Fragment>
+            )
+          })}
         </div>
       </div>
     </section>
+  )
+}
+
+// a notice as a card: urgent ones red with a solid Urgent tag and a pin; unread ones with a blue edge and dot;
+// the summary line is an AI summary (sparkles). Opens in place to show the full content.
+function NoticeCard({ n, open, onToggle }: { n: Notice; open: boolean; onToggle: () => void }) {
+  return (
+    <div className={cn('overflow-hidden rounded-lg border',
+      n.urgent ? 'border-error/40 border-l-[3px] border-l-error bg-error-subtle' : !n.read ? 'border-divider border-l-[3px] border-l-primary bg-surface' : 'border-divider bg-surface')}>
+      <button type="button" aria-expanded={open} onClick={onToggle} className="flex w-full flex-col gap-1.5 px-4 py-3 text-left outline-none hover:bg-neutral-hover/60 focus-visible:focus-ring-inset">
+        <span className="flex items-start gap-2">
+          <span className={cn('min-w-0 flex-1 text-body-lg', !n.read ? 'font-semibold' : 'font-medium')}>
+            {n.urgent ? <Tag size="sm" color="red" solid className="mr-2 align-[2px]">Urgent</Tag> : null}
+            {n.title}
+          </span>
+          <span className="flex shrink-0 items-center gap-1.5 pt-0.5 text-caption tabular-nums text-fg-secondary">
+            {cardWhen(n.at)}
+            {n.urgent ? <Pin className="size-3.5" aria-label="Pinned" /> : null}
+            {!n.read ? <span aria-label="Unread" className="size-2 rounded-full bg-primary" /> : null}
+          </span>
+        </span>
+        <span className="flex min-w-0 items-start gap-1.5 text-body text-fg-secondary">
+          <Sparkles className="mt-[3px] size-4 shrink-0 text-primary" aria-label="AI summary" />
+          <span className={open ? '' : 'line-clamp-1'}>{n.sum}</span>
+        </span>
+      </button>
+      {open ? <div className="mail-html tn-rich border-t border-divider bg-surface px-4 pb-4 pt-3 text-body-lg leading-relaxed text-foreground" dangerouslySetInnerHTML={{ __html: n.html }} /> : null}
+    </div>
   )
 }
