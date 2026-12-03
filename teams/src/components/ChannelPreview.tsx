@@ -14,7 +14,7 @@ const Placeholder = ({ children }: { children: React.ReactNode }) => <span class
 function Head({ icon: I, name, when }: { icon: typeof Mail; name: string; when: string }) {
   return (
     <div className="flex items-center gap-1.5 text-caption text-fg-secondary">
-      <I className="size-4 shrink-0" aria-hidden /><span className="font-medium">MNP</span><span>· {name}</span>
+      <I className="size-4 shrink-0" aria-hidden /><span className="font-medium">Message Center</span><span>· {name}</span>
     </div>
   )
 }
@@ -49,7 +49,7 @@ export function ChannelPreview({ ch, msg, zh }: { ch: PreviewChannel; msg: Previ
       <div className="flex flex-col gap-1 border-b border-divider p-3">
         <Head icon={Mail} name="Email" when={T('now', '現在')} />
         <span className="text-h6 font-bold">{msg.subject || <Placeholder>{T('Subject', '主旨')}</Placeholder>}</span>
-        <span className="text-caption text-fg-secondary">{T('From', '寄件者')}: MNP &lt;no-reply@tsmc.com&gt;</span>
+        <span className="text-caption text-fg-secondary">{T('From', '寄件者')}: Message Center &lt;no-reply@tsmc.com&gt;</span>
       </div>
       <div className="mail-html max-h-[260px] overflow-auto p-3 text-body" dangerouslySetInnerHTML={{ __html: msg.html || '<p style="color:#98a1b0">' + T('Email text', 'Email 內文') + '</p>' }} />
     </div>
