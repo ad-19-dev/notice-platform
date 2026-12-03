@@ -31,6 +31,8 @@ export interface Compose {
   dSender: string; dTitle: string; dContent: string
   // tNotice (study, 2026-11-24): a title and formatted content, like an email body
   wTitle: string; wHtml: string; wText: string
+  // tWorkspace announcement can also show as a modal in tWorkspace and as a banner pinned to its top (2026-12-03)
+  wsModal: boolean; wsBanner: boolean
   emailMode: 'same' | 'own'; subject: string; html: string; bodyText: string; htmlKey: number
   atts: Att[]; attErr: string
   sendMode: 'now' | 'schedule'; schedAt: string
@@ -48,7 +50,7 @@ export function blankCompose(): Compose {
     mode: 'new', editId: null, only: null, step: 1, maxStep: 1,
     receivers: [], pick: {}, smsCO: {}, smsPP: {},
     ch: { push: false, desktop: false, email: false, sms: false, workspace: false },
-    tplId: null, team: null, sender: '', title: '', content: '', smsText: '', dSender: '', dTitle: '', dContent: '', wTitle: '', wHtml: '', wText: '',
+    tplId: null, team: null, sender: '', title: '', content: '', smsText: '', dSender: '', dTitle: '', dContent: '', wTitle: '', wHtml: '', wText: '', wsModal: false, wsBanner: false,
     emailMode: 'same', subject: '', html: '', bodyText: '', htmlKey: 0, atts: [], attErr: '',
     sendMode: 'now', schedAt: '', urgent: false, urgentReason: '', tried: {}, dirty: false, result: null,
   }

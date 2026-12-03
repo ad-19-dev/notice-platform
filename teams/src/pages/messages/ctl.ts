@@ -223,7 +223,7 @@ export function makeSendCtl(get: () => SendState, set: (p: Partial<SendState> | 
         c.smsText = r.smsText || ''
         if (c.ch.push) { c.title = r.title; c.content = r.content }
         // tNotice (study): its own title and formatted content
-        if (r.ws && (c.ch.workspace || (WS_REPLACE && c.ch.desktop))) { c.wTitle = r.ws.title; c.wHtml = r.ws.html; c.wText = htmlToText(r.ws.html) }
+        if (r.ws && (c.ch.workspace || (WS_REPLACE && c.ch.desktop))) { c.wTitle = r.ws.title; c.wHtml = r.ws.html; c.wText = htmlToText(r.ws.html); c.wsModal = !!r.ws.modal; c.wsBanner = !!r.ws.banner }
         if (c.ch.desktop && !WS_REPLACE) { const d = r.desk || (c.ch.push ? null : r); c.dSender = d ? d.sender : r.sender; c.dTitle = d ? d.title : r.title; c.dContent = d ? d.content : r.content }
         // an Email that reuses the notification text starts from it
         if (c.ch.email && !(r.email && r.email.mode === 'own')) Object.assign(c, seedEmail(c, r.title, textToHtml(r.content)))
@@ -398,7 +398,7 @@ export function makeSendCtl(get: () => SendState, set: (p: Partial<SendState> | 
       const schedD = c.sendMode === 'schedule' ? fromIso(c.schedAt) : null, em = m.emailOut()
       const channels = CH_ORDER.filter(k => k !== 'sms' && c.ch[k])
       // tNotice study: Desktop notifications' own text only when it is Desktop notifications; tNotice keeps its own
-      const desk = c.ch.desktop && !WS_REPLACE, ws = wsOn(c) ? { title: c.wTitle.trim(), html: cleanHtml(c.wHtml) } : null
+      const desk = c.ch.desktop && !WS_REPLACE, ws = wsOn(c) ? { title: c.wTitle.trim(), html: cleanHtml(c.wHtml), modal: c.wsModal, banner: c.wsBanner } : null
       const why: string[] = []
       if (c.ch.push) why.push('app unregistered')
       if (c.ch.desktop && !WS_REPLACE) why.push('no desktop agent')

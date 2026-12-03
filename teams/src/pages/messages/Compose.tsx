@@ -206,6 +206,24 @@ function Step1({ m, e }: { m: SendCtl; e: Errs }) {
       <Section title={L('Channels', '通道')}>
         <div className="flex flex-col gap-[var(--layout-space-tight)]">
           <div className={cn('grid gap-[var(--layout-space-tight)]', CH_CARDS.length > 3 ? 'md:grid-cols-2 lg:grid-cols-4' : 'md:grid-cols-3')}>{CH_CARDS.map(k => <ChCard key={k} m={m} k={k} />)}</div>
+          {wsOn(c) ? (
+            // tWorkspace announcement also as a modal in tWorkspace and / or a banner pinned to its top (2026-12-03);
+            // the same light grey frame as Mobile notifications' delivery method, and first, as its card is
+            <div className="flex flex-col gap-3 rounded-lg border border-divider bg-[var(--color-neutral-1)] p-[var(--layout-space-tight)]">
+              <span className="flex flex-col gap-0.5">
+                <span className="text-body font-semibold">{L('Also show in tWorkspace', '同時顯示在 tWorkspace')}</span>
+                <span className="text-body text-fg-secondary">{L('Optional. The announcement is always posted; pick where else people see it.', '選填。公告一定會發布，可再選擇要顯示的位置。')}</span>
+              </span>
+              <div className="flex flex-col gap-3">
+                <Checkbox checked={c.wsModal} onCheckedChange={v => m.setC({ wsModal: !!v })}
+                  label={<span className="font-semibold">{L('Modal', '彈出視窗（Modal）')}</span>}
+                  description={L('Opens in a modal when people open tWorkspace, until they close it.', '使用者開啟 tWorkspace 時以彈出視窗顯示，直到使用者關閉。')} />
+                <Checkbox checked={c.wsBanner} onCheckedChange={v => m.setC({ wsBanner: !!v })}
+                  label={<span className="font-semibold">{L('Top banner', '置頂橫幅（Banner）')}</span>}
+                  description={L('Pinned as a banner at the top of tWorkspace.', '以橫幅置頂顯示在 tWorkspace 最上方。')} />
+              </div>
+            </div>
+          ) : null}
           {c.ch.push ? (
             // Mobile notifications' delivery method: one of two, SMS fallback being the second (2026-11-11)
             // option B (2026-11-11): a light grey frame under the cards; its title and the option names semibold

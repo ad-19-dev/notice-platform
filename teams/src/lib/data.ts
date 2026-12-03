@@ -71,8 +71,8 @@ export interface Row {
   id: string; sender: string; tpl: string | null; title: string; content: string; smsText?: string
   // Desktop notifications has its own text; on a message that also uses Mobile notifications, title/content above are the device text
   desk?: { sender: string; title: string; content: string } | null
-  // tNotice's own text (study, 2026-11-24)
-  ws?: { title: string; html: string } | null
+  // tNotice's own text (study, 2026-11-24); modal / banner: also shown as a modal or top banner in tWorkspace (2026-12-03)
+  ws?: { title: string; html: string; modal?: boolean; banner?: boolean } | null
   channels: Channel[]; sms: boolean; status: Status; created: string; sched: string | null
   total: number; ok: number; creator: string; aud: [string, string][]; email?: EmailBody | null
   // who last changed it (edited, resent, sent for approval again, canceled); the creator until someone does (2026-11-19)

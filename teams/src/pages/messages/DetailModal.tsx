@@ -370,6 +370,7 @@ function Facts({ m, x, audN, time }: { m: SendCtl; x: Rec; audN: number | null; 
         </span>
       </DescriptionItem>
       {approval ? <DescriptionItem label={L('Approval record', '核准紀錄')}><Button variant="link" size="sm" startIcon={ExternalLink} className="!h-auto !min-w-0 !justify-start !p-0" onClick={() => flash(L('Opens the Approval Center', '前往 Approval Center'), 'ok')}>{L('View in Approval Center', '到 Approval Center 查看')}</Button></DescriptionItem> : null}
+      {isWs(k) ? <DescriptionItem label={L('Also shown as', '同時顯示為')}>{r.ws && (r.ws.modal || r.ws.banner) ? [r.ws.modal ? L('Modal', '彈出視窗') : '', r.ws.banner ? L('Top banner', '置頂橫幅') : ''].filter(Boolean).join(', ') : <span className="text-fg-muted">—</span>}</DescriptionItem> : null}
       <DescriptionItem label={L('Sender', '寄件人')}>{sender || <span className="text-fg-muted">—</span>}</DescriptionItem>
       <DescriptionItem label={L('Audience', '收件人數')}>{audN !== null ? <span className="tabular-nums">{fmtN(audN)}</span> : <span className="inline-flex"><AudienceN x={x} /></span>}</DescriptionItem>
       <DescriptionItem label={L('Template', '模板')}>{tpl || <span className="text-fg-muted">—</span>}</DescriptionItem>
