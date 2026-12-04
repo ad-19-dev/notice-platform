@@ -21,6 +21,7 @@ import { Banner, CHN, ConfirmDialog, FmtChips, FormatBlock, FormField, Section, 
 import { PageHeader, SpaceIntro, SpaceSettings, useNavHome } from '../../components/shell'
 import { RichText } from '../../components/RichText'
 import { WS_ADD, WS_REPLACE } from '../../lib/variant'
+import { AppWindow, PanelTop } from 'lucide-react'
 // tWorkspace announcement study: its card in the template editor (?ch=add: its own channel; ?ch=replace: Desktop's slot)
 const SHOW_WS = WS_ADD || WS_REPLACE, WS_KEY = WS_ADD ? 'workspace' as const : 'desktop' as const
 import { L, P } from '../../lib/i18n'
@@ -31,16 +32,19 @@ interface TEd {
   subject: string; html: string; bodyText: string; htmlKey: number
   // tWorkspace announcement (study): title and formatted content
   wTitle: string; wHtml: string; wText: string
+  // its top banner and modal text (2026-12-04), optional
+  wbText: string; wbBtn: string; wmTitle: string; wmContent: string; wmLink: string; wmBtn: string
   shared: [string, string][]; owner: string; team: string | null; updated: string; updater: string; sq: string; sOpen: boolean; tried: boolean; dirty: boolean
 }
 interface TS { view: 'list' | 'edit'; q: string; cf: Confirm | null; ed: TEd | null }
 
 function makeTplEd(t: Template | null, dup?: boolean): TEd {
   const base = { sq: '', sOpen: false, tried: false, dirty: false, htmlKey: Date.now() % 100000 }
-  if (!t) return { ...base, id: null, isNew: true, role: 'Owner', name: '', sender: '', title: '', content: '', sms: '', dSender: '', dTitle: '', dContent: '', subject: '', html: '', bodyText: '', wTitle: '', wHtml: '', wText: '', shared: [], owner: ME, team: spaceTeam(), updated: '', updater: ME }
+  if (!t) return { ...base, id: null, isNew: true, role: 'Owner', name: '', sender: '', title: '', content: '', sms: '', dSender: '', dTitle: '', dContent: '', subject: '', html: '', bodyText: '', wTitle: '', wHtml: '', wText: '', wbText: '', wbBtn: '', wmTitle: '', wmContent: '', wmLink: '', wmBtn: '', shared: [], owner: ME, team: spaceTeam(), updated: '', updater: ME }
   // each channel's own text, as New message step 2 has it (2026-11-23); Desktop shows the Mobile text until it has its own
   const own = tplHasEmail(t), h = own ? t.email.html || '' : '', d = tplDesk(t)
-  const body = { sender: t.sender || '', title: t.title || '', content: t.content || '', sms: t.sms || '', dSender: d.sender, dTitle: d.title, dContent: d.content, subject: own ? t.email.subject || '' : '', html: h, bodyText: htmlToText(h), wTitle: t.ws ? t.ws.title : '', wHtml: t.ws ? t.ws.html : '', wText: t.ws ? htmlToText(t.ws.html) : '' }
+  const body = { sender: t.sender || '', title: t.title || '', content: t.content || '', sms: t.sms || '', dSender: d.sender, dTitle: d.title, dContent: d.content, subject: own ? t.email.subject || '' : '', html: h, bodyText: htmlToText(h), wTitle: t.ws ? t.ws.title : '', wHtml: t.ws ? t.ws.html : '', wText: t.ws ? htmlToText(t.ws.html) : '',
+    wbText: t.ws?.b?.text || '', wbBtn: t.ws?.b?.btn || '', wmTitle: t.ws?.m?.title || '', wmContent: t.ws?.m?.content || '', wmLink: t.ws?.m?.link || '', wmBtn: t.ws?.m?.btn || '' }
   if (dup) return { ...base, ...body, id: null, isNew: true, role: 'Owner', name: (L('Copy of ', '複製 - ') + t.name).slice(0, LIM.name), shared: [], owner: ME, team: spaceTeam(), updated: '', updater: ME, dirty: true }
   return { ...base, ...body, id: t.id, isNew: false, role: 'Owner', name: t.name, shared: (t.shared || []).map(x => x.slice() as [string, string]), owner: t.owner, updater: t.updater || t.owner, team: t.team || null, updated: t.updated }
 }
@@ -115,7 +119,7 @@ function makeCtl(get: () => TS, set: (p: Partial<TS> | ((s: TS) => Partial<TS>))
     saveTpl() {
       const ed = get().ed!, e = m.errs()
       if (Object.keys(e).length) { m.setEd({ tried: true }, true); flash(L('Fix the highlighted fields', '請修正標示的欄位'), 'err'); return }
-      const patch: Partial<Template> = { team: ed.team, name: ed.name.trim(), sender: ed.sender.trim(), title: ed.title.trim(), content: ed.content.trim(), sms: ed.sms.trim(), dSender: ed.dSender.trim(), dTitle: ed.dTitle.trim(), dContent: ed.dContent.trim(), email: ed.subject.trim() || ed.bodyText.trim() ? { mode: 'own', subject: ed.subject.trim(), html: cleanHtml(ed.html) } : { mode: 'same' }, ws: SHOW_WS && (ed.wTitle.trim() || ed.wText.trim()) ? { title: ed.wTitle.trim(), html: cleanHtml(ed.wHtml) } : null, shared: ed.shared.map(x => x.slice() as [string, string]), updater: ME, updated: fmtDT(new Date()), fresh: Date.now() }
+      const patch: Partial<Template> = { team: ed.team, name: ed.name.trim(), sender: ed.sender.trim(), title: ed.title.trim(), content: ed.content.trim(), sms: ed.sms.trim(), dSender: ed.dSender.trim(), dTitle: ed.dTitle.trim(), dContent: ed.dContent.trim(), email: ed.subject.trim() || ed.bodyText.trim() ? { mode: 'own', subject: ed.subject.trim(), html: cleanHtml(ed.html) } : { mode: 'same' }, ws: SHOW_WS && (ed.wTitle.trim() || ed.wText.trim()) ? { title: ed.wTitle.trim(), html: cleanHtml(ed.wHtml), b: ed.wbText.trim() ? { text: ed.wbText.trim(), btn: ed.wbBtn.trim() } : undefined, m: ed.wmTitle.trim() || ed.wmContent.trim() ? { title: ed.wmTitle.trim(), content: ed.wmContent.trim(), link: ed.wmLink.trim(), btn: ed.wmBtn.trim() } : undefined } : null, shared: ed.shared.map(x => x.slice() as [string, string]), updater: ME, updated: fmtDT(new Date()), fresh: Date.now() }
       if (ed.id) setApp(a => ({ templates: a.templates.map(t => t.id === ed.id ? { ...t, ...patch } : t) }))
       else setApp(a => ({ templates: [{ id: 'tt' + (++seq), owner: ME, ...patch } as Template].concat(a.templates) }))
       set({ view: 'list', ed: null, q: '' })
@@ -204,6 +208,26 @@ function TplEditor({ m }: { m: TCtl }) {
                 <FormField id="t-wbody" label={L('Content', '內容')} hint={L('Supports links, lists, tables, and pictures.', '支援連結、清單、表格、圖片。')} error={show('wbody')}>
                   <RichText id="t-wbody" rich seedKey={'twrte-' + ed.htmlKey} html={ed.wHtml} label={L('Content', '內容')} readOnly={ro} error={!!show('wbody')} onInput={(h, t) => m.setEd({ wHtml: h, wText: t.trim() ? t : '' })} />
                 </FormField>
+              </FormatBlock>
+            ) : null}
+            {/* its top banner and modal (2026-12-04): optional in a template; used when they're picked in a new message */}
+            {SHOW_WS ? (
+              <FormatBlock title={L('Top banner', '置頂橫幅')} icon={PanelTop} desc={L('Used when the message is also shown as a top banner.', '訊息同時以置頂橫幅顯示時使用。')}>
+                {([['t-wbtext', L('Banner text', '橫幅文字'), 'wbText', LIM.wbText], ['t-wbbtn', L('Button label', '按鈕文字'), 'wbBtn', LIM.wbBtn]] as const).map(([id, lb, k, lim]) => (
+                  <FormField key={id} id={id} label={lb} count={ed[k].length + ' / ' + lim} over={ed[k].length > lim}>
+                    <Input id={id} disabled={ro} value={ed[k]} onChange={ev => m.setEd({ [k]: ev.target.value } as Partial<TEd>)} />
+                  </FormField>
+                ))}
+              </FormatBlock>
+            ) : null}
+            {SHOW_WS ? (
+              <FormatBlock title={L('Modal', '彈出視窗')} icon={AppWindow} desc={L('Used when the message is also shown as a modal.', '訊息同時以彈出視窗顯示時使用。')}>
+                {([['t-wmtitle', L('Title', '標題'), 'wmTitle', LIM.wmTitle], ['t-wmcontent', L('Content', '內容'), 'wmContent', LIM.wmContent], ['t-wmlink', L('Link text', '連結文字'), 'wmLink', LIM.wmLink], ['t-wmbtn', L('Button label', '按鈕文字'), 'wmBtn', LIM.wmBtn]] as const).map(([id, lb, k, lim]) => (
+                  <FormField key={id} id={id} label={lb} count={ed[k].length + ' / ' + lim} over={ed[k].length > lim}>
+                    {k === 'wmContent' ? <Textarea id={id} rows={3} disabled={ro} value={ed[k]} onChange={ev => m.setEd({ [k]: ev.target.value } as Partial<TEd>)} />
+                      : <Input id={id} disabled={ro} value={ed[k]} onChange={ev => m.setEd({ [k]: ev.target.value } as Partial<TEd>)} />}
+                  </FormField>
+                ))}
               </FormatBlock>
             ) : null}
             <FormatBlock title={CHN.push.name} icon={CHN.push.icon}>

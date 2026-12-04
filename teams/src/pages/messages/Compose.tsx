@@ -10,7 +10,7 @@ import { scopeLabel } from './ctl'
 import { } from '../../lib/store'
 import { createColumnHelper } from '@tanstack/react-table'
 import {
-  AlertTriangle, Building2, CalendarClock, ChevronLeft, ChevronRight, FlaskConical, Globe, LayoutTemplate, Mail,
+  AlertTriangle, AppWindow, PanelTop, Building2, CalendarClock, ChevronLeft, ChevronRight, FlaskConical, Globe, LayoutTemplate, Mail,
   CircleCheck, Clock, Calculator, ArrowLeft, ArrowRight, FileText, Hash, MessageSquareText, Monitor, Phone, Plus, Save, Search, Send, ShieldAlert, ShieldCheck, Smartphone, Upload, UserPlus, Users, X, Zap, BookUser, UserRound, UsersRound } from 'lucide-react'
 import {
   CAP, CH_CARDS, DESK, ICSD, LIM, ORGS, PMAP, SUPERVISOR, noPhoneCell, smsMax, cleanHtml, cutAt, flatten, fmtN, fmtSize, fromIso, isExtMvpn, isExtPhone,
@@ -395,6 +395,9 @@ function Step2({ m, e }: { m: SendCtl; e: Errs }) {
         {c.only ? null : <TplChoice m={m} />}
         {/* tNotice first, as in step 1 (study, 2026-11-24) */}
         {wsOn(c) ? <WorkspaceBlock m={m} e={e} show={show} /> : null}
+        {/* its top banner and modal, each with its own text, like SMS fallback under Mobile notifications (2026-12-04) */}
+        {wsOn(c) && c.wsBanner ? <WsBannerBlock m={m} show={show} /> : null}
+        {wsOn(c) && c.wsModal ? <WsModalBlock m={m} show={show} /> : null}
         {c.ch.push ? (
           <FormatBlock title={CHN.push.name} icon={CHN.push.icon}>
             {noNotif}
@@ -454,6 +457,36 @@ function WorkspaceBlock({ m, e, show }: { m: SendCtl; e: Errs; show: (k: keyof E
   )
 }
 
+// a one-line field with its count, required (the banner's and modal's fields)
+function WsField({ m, id, label, k, v, lim, err, hint, area }: { m: SendCtl; id: string; label: string; k: keyof Compose; v: string; lim: number; err: string; hint?: string; area?: boolean }) {
+  return (
+    <FormField id={id} label={label} required count={v.length + ' / ' + lim} over={v.length > lim} hint={hint} error={err}>
+      {area ? <Textarea id={id} rows={3} value={v} error={!!err} onChange={ev => m.setC({ [k]: ev.target.value } as Partial<Compose>)} />
+        : <Input id={id} value={v} error={!!err} onChange={ev => m.setC({ [k]: ev.target.value } as Partial<Compose>)} />}
+    </FormField>
+  )
+}
+function WsBannerBlock({ m, show }: { m: SendCtl; show: (k: keyof Errs, v: string, n: number) => string }) {
+  const c = m.s.c
+  return (
+    <FormatBlock title={L('Top banner', '置頂橫幅')} icon={PanelTop} desc={L('Pinned at the top of tWorkspace. Its button opens the full announcement.', '置頂顯示在 tWorkspace 最上方，按鈕會開啟完整公告。')}>
+      <WsField m={m} id="f-wbtext" label={L('Banner text', '橫幅文字')} k="wbText" v={c.wbText} lim={LIM.wbText} err={show('wbtext', c.wbText, LIM.wbText)} />
+      <WsField m={m} id="f-wbbtn" label={L('Button label', '按鈕文字')} k="wbBtn" v={c.wbBtn} lim={LIM.wbBtn} err={show('wbbtn', c.wbBtn, LIM.wbBtn)} />
+    </FormatBlock>
+  )
+}
+function WsModalBlock({ m, show }: { m: SendCtl; show: (k: keyof Errs, v: string, n: number) => string }) {
+  const c = m.s.c
+  return (
+    <FormatBlock title={L('Modal', '彈出視窗')} icon={AppWindow} desc={L('Opens when people open tWorkspace, until they acknowledge it. Its link opens the full announcement.', '使用者開啟 tWorkspace 時彈出，直到按下確認。連結會開啟完整公告。')}>
+      <WsField m={m} id="f-wmtitle" label={L('Title', '標題')} k="wmTitle" v={c.wmTitle} lim={LIM.wmTitle} err={show('wmtitle', c.wmTitle, LIM.wmTitle)} />
+      <WsField m={m} id="f-wmcontent" area label={L('Content', '內容')} k="wmContent" v={c.wmContent} lim={LIM.wmContent} err={show('wmcontent', c.wmContent, LIM.wmContent)} />
+      <WsField m={m} id="f-wmlink" label={L('Link text', '連結文字')} k="wmLink" v={c.wmLink} lim={LIM.wmLink} err={show('wmlink', c.wmLink, LIM.wmLink)} />
+      <WsField m={m} id="f-wmbtn" label={L('Button label', '按鈕文字')} k="wmBtn" v={c.wmBtn} lim={LIM.wmBtn} err={show('wmbtn', c.wmBtn, LIM.wmBtn)} />
+    </FormatBlock>
+  )
+}
+
 function EmailBlock({ m, e, show }: { m: SendCtl; e: Errs; show: (k: keyof Errs, v: string, n: number) => string }) {
   const c = m.s.c
   const tried2 = !!(c.tried || {})[2]
@@ -488,12 +521,12 @@ function RvRow({ icon, k, v, q, warn, edit }: { icon: typeof Mail; k: string; v:
 // what each audience will see, on a close-to-real device, one channel at a time
 function Preview({ c, counts }: { c: Compose; counts: Partial<Record<PreviewChannel, number>> }) {
   // tNotice first (study): its own preview, also in Desktop notifications' slot in ?ch=replace
-  const chs = ([...(wsOn(c) ? ['workspace'] : []), 'push', ...(WS_REPLACE ? [] : ['desktop']), 'sms', 'email'] as PreviewChannel[]).filter(k => k === 'workspace' || c.ch[k])
+  const chs = ([...(wsOn(c) ? ['workspace'] : []), ...(wsOn(c) && c.wsBanner ? ['wsbanner'] : []), ...(wsOn(c) && c.wsModal ? ['wsmodal'] : []), 'push', ...(WS_REPLACE ? [] : ['desktop']), 'sms', 'email'] as PreviewChannel[]).filter(k => k === 'workspace' || k === 'wsbanner' || k === 'wsmodal' || c.ch[k as Channel])
   const [cur, setCur] = React.useState<PreviewChannel>(chs[0])
   const k = chs.indexOf(cur) >= 0 ? cur : chs[0]
   if (!k) return null
-  const d = k === 'desktop', msg = { sender: (d ? c.dSender : c.sender).trim(), title: d ? c.dTitle.trim() : c.title.trim(), content: (d ? c.dContent : c.content).trim(), smsText: c.smsText.trim(), subject: c.subject.trim(), html: cleanHtml(c.html), wTitle: c.wTitle.trim(), wHtml: cleanHtml(c.wHtml) }
-  const nameOf = (x: PreviewChannel) => x === 'sms' ? 'SMS' : x === 'workspace' ? CHN[WS_REPLACE ? 'desktop' : 'workspace'].name : CHN[x].name
+  const d = k === 'desktop', msg = { sender: (d ? c.dSender : c.sender).trim(), title: d ? c.dTitle.trim() : c.title.trim(), content: (d ? c.dContent : c.content).trim(), smsText: c.smsText.trim(), subject: c.subject.trim(), html: cleanHtml(c.html), wTitle: c.wTitle.trim(), wHtml: cleanHtml(c.wHtml), b: { text: c.wbText.trim(), btn: c.wbBtn.trim() }, m: { title: c.wmTitle.trim(), content: c.wmContent.trim(), link: c.wmLink.trim(), btn: c.wmBtn.trim() } }
+  const nameOf = (x: PreviewChannel) => x === 'sms' ? 'SMS' : x === 'wsbanner' ? L('Top banner', '置頂橫幅') : x === 'wsmodal' ? L('Modal', '彈出視窗') : x === 'workspace' ? CHN[WS_REPLACE ? 'desktop' : 'workspace'].name : CHN[x].name
   return (
     <div className="flex flex-col gap-[var(--layout-space-tight)] rounded-md border border-divider p-[var(--layout-space-tight)]">
       <div className="flex flex-wrap items-center justify-end gap-2">

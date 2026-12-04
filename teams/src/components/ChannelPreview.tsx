@@ -3,10 +3,10 @@
 // and a simple email layout. Every word comes in as a prop (plus `zh`).
 import * as React from 'react'
 import { cn } from '@qijenchen/design-system'
-import { Mail, Megaphone, MessageSquareText, Monitor, Smartphone } from 'lucide-react'
+import { Info, Mail, Megaphone, MessageSquareText, Monitor, Smartphone, X } from 'lucide-react'
 
-export type PreviewChannel = 'push' | 'desktop' | 'sms' | 'email' | 'workspace'
-export interface PreviewMessage { sender: string; title: string; content: string; smsText: string; subject: string; html: string; wTitle?: string; wHtml?: string }
+export type PreviewChannel = 'push' | 'desktop' | 'sms' | 'email' | 'workspace' | 'wsbanner' | 'wsmodal'
+export interface PreviewMessage { sender: string; title: string; content: string; smsText: string; subject: string; html: string; wTitle?: string; wHtml?: string; b?: { text: string; btn: string }; m?: { title: string; content: string; link: string; btn: string } }
 
 const Placeholder = ({ children }: { children: React.ReactNode }) => <span className="text-fg-muted">{children}</span>
 
@@ -38,6 +38,39 @@ export function ChannelPreview({ ch, msg, zh }: { ch: PreviewChannel; msg: Previ
       <div className="mail-html tn-rich max-h-[420px] overflow-auto text-body" dangerouslySetInnerHTML={{ __html: msg.wHtml || '<p style="color:#98a1b0">' + T('Content', '內容') + '</p>' }} />
     </div>
   )
+  // tWorkspace top banner (2026-12-04): a strip across the top of a tWorkspace page, its text and a button on the right
+  if (ch === 'wsbanner') {
+    const b = msg.b || { text: '', btn: '' }
+    return (
+      <div className="mx-auto flex w-full max-w-[720px] flex-col overflow-hidden rounded-lg border border-divider bg-surface shadow-sm">
+        <div className="flex items-center gap-2 border-b border-divider bg-info-subtle px-3 py-2 text-body">
+          <Info className="size-4 shrink-0 text-info-text" aria-hidden />
+          <span className="min-w-0 flex-1 truncate font-medium">{b.text || <Placeholder>{T('Banner text', '橫幅文字')}</Placeholder>}</span>
+          <span className="shrink-0 rounded-md border border-border bg-surface px-2.5 py-1 text-caption font-medium">{b.btn || T('Button', '按鈕')}</span>
+          <X className="size-4 shrink-0 text-fg-secondary" aria-hidden />
+        </div>
+        {/* the rest of the tWorkspace page, faded */}
+        <div className="flex flex-col gap-2 p-4" aria-hidden>
+          <div className="h-3 w-40 rounded bg-neutral-2" /><div className="h-3 w-full rounded bg-neutral-1" /><div className="h-3 w-5/6 rounded bg-neutral-1" />
+        </div>
+      </div>
+    )
+  }
+  // tWorkspace modal (2026-12-04): a dialog over the dimmed tWorkspace page: title, content, a link to the full
+  // announcement, and the button at the bottom right
+  if (ch === 'wsmodal') {
+    const mm = msg.m || { title: '', content: '', link: '', btn: '' }
+    return (
+      <div className="mx-auto flex w-full max-w-[720px] items-center justify-center rounded-lg bg-[rgb(0_0_0/0.35)] p-6">
+        <div className="flex w-full max-w-[440px] flex-col gap-3 rounded-lg bg-surface p-5 shadow-lg">
+          <span className="text-h6 font-bold">{mm.title || <Placeholder>{T('Title', '標題')}</Placeholder>}</span>
+          <span className="whitespace-pre-wrap text-body">{mm.content || <Placeholder>{T('Content', '內容')}</Placeholder>}</span>
+          <span className="text-body text-primary underline">{mm.link || T('Link', '連結')}</span>
+          <span className="flex justify-end pt-1"><span className="rounded-md bg-primary px-3 py-1.5 text-body font-medium text-on-emphasis">{mm.btn || T('Button', '按鈕')}</span></span>
+        </div>
+      </div>
+    )
+  }
   if (ch === 'sms') return (
     <div className={cn(card, 'max-w-[400px] gap-2')}>
       <Head icon={MessageSquareText} name="SMS" when={T('now', '現在')} />
