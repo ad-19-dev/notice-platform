@@ -15,7 +15,7 @@ import { groupInSpace, rowInSpace, spaceName, spaceTeam, tplInSpace } from '../.
 import { scrollTop } from '../../lib/logic'
 import type { Confirm } from '../../components/ui'
 import { CHN, chText } from '../../components/ui'
-import { L, P, joinL, niceDT } from '../../lib/i18n'
+import { L, P, joinL, niceDT , AUD, AUDS } from '../../lib/i18n'
 import { CircleAlert, LayoutTemplate, Trash2, Ban, Send, ShieldAlert } from 'lucide-react'
 import type { RiState } from '../../components/RecvInput'
 
@@ -158,7 +158,7 @@ export function makeSendCtl(get: () => SendState, set: (p: Partial<SendState> | 
         status: o.at ? 'scheduled' : 'progress', sched: o.at ? fmtDT(o.at) : null } as Row
       setApp(s => ({ rows: [row].concat(s.rows) }))
       if (o.at) { flash(L('Resend scheduled for ', '已排程重新傳送：') + niceDT(o.at), 'ok'); return }
-      flash(L('Resending to ', '重新傳送給 ') + P(n, 'audience', '位收件人'), 'ok')
+      flash(L('Resending to ', '重新傳送給 ') + P(n, AUD, '位收件人'), 'ok')
       setTimeout(() => patchRow(id, { status: 'sent', ok: n }), 2800)
     },
     cancelCh(id: string, k: Channel) {
@@ -174,7 +174,7 @@ export function makeSendCtl(get: () => SendState, set: (p: Partial<SendState> | 
       const r = app().rows.find(x => x.id === id)!
       set({ cf: null })
       patchRow(id, { status: 'progress', sched: null, ok: 0, fresh: Date.now() })
-      flash(L('Sending to ', '傳送給 ') + P(r.total, 'audience', '位收件人'), 'ok')
+      flash(L('Sending to ', '傳送給 ') + P(r.total, AUD, '位收件人'), 'ok')
       setTimeout(() => patchRow(id, { ok: Math.round(r.total * 0.6) }), 1300)
       setTimeout(() => patchRow(id, { status: 'sent', ok: r.total }), 2800)
     },
@@ -428,7 +428,7 @@ export function makeSendCtl(get: () => SendState, set: (p: Partial<SendState> | 
       scrollTop()
       if (review) { flash(L('Sent for approval', '已送出審核'), 'ok'); return }
       if (schedD) { flash(L('Scheduled for ', '已排程：') + niceDT(schedD)); return }
-      flash(L('Sending to ', '傳送給 ') + P(rc.total, 'audience', '位收件人'), 'ok')
+      flash(L('Sending to ', '傳送給 ') + P(rc.total, AUD, '位收件人'), 'ok')
       const byCh: Partial<Record<Channel, [number, number]>> = {}
       if (c.ch.push) byCh.push = [rc.push, rc.people]
       if (c.ch.sms) byCh.sms = [rc.sms, rc.extP + (c.ch.push ? rc.noDev : 0)]
@@ -480,7 +480,7 @@ export function makeSendCtl(get: () => SendState, set: (p: Partial<SendState> | 
       flash((WS_ADD ? L('Recipient list saved', '已存成收件人清單') : L('Group saved', '已存成群組')), 'ok')
     },
     askRemoveAll() {
-      set({ cf: { title: L('Remove all audiences?', '移除所有收件人？'), text: L('Channels and text stay the same.', '通道和內容不受影響。'), icon: Trash2, tone: 'warn', cancel: L('Cancel', '取消'), ok: L('Remove all', '全部移除'), danger: true, run: () => { m.setC({ receivers: [], pick: {} }); set({ cf: null }) } } })
+      set({ cf: { title: (WS_ADD ? L('Remove all recipients?', '移除所有收件人？') : L('Remove all audiences?', '移除所有收件人？')), text: L('Channels and text stay the same.', '通道和內容不受影響。'), icon: Trash2, tone: 'warn', cancel: L('Cancel', '取消'), ok: L('Remove all', '全部移除'), danger: true, run: () => { m.setC({ receivers: [], pick: {} }); set({ cf: null }) } } })
     },
 
     // ---------- batch import ----------
@@ -519,7 +519,7 @@ export function makeSendCtl(get: () => SendState, set: (p: Partial<SendState> | 
       m.setC({ receivers: s.c.receivers.concat(tags) })
       if (sets.miss.length) { m.impFixMissing(tags.length); return }
       set({ imp: null })
-      flash(L('Added ', '已加入 ') + P(tags.length, 'audience', '位收件人'))
+      flash(L('Added ', '已加入 ') + P(tags.length, AUD, '位收件人'))
     },
     onImpFile(f?: File) {
       if (!f) return

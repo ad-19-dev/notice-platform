@@ -8,7 +8,7 @@ import {
   DOMAIN, EMAIL_RE, ORGS, PEOPLE, PMAP, fmtExtPhone, membersFor, phoneDigits, plural, type Group, type Person,
 } from '../lib/data'
 import { PAvatar, Two } from './ui'
-import { L, P } from '../lib/i18n'
+import { L, P , AUD, AUDS } from '../lib/i18n'
 
 export type RiType = 'person' | 'org' | 'group' | 'phone' | 'email' | 'mvpn'
 export interface RiState { type: RiType; q: string; open: boolean; exp: string | null; region?: Region }
@@ -60,9 +60,9 @@ function riOptions(ri: RiState, groups: Group[], excludeGroup: string | undefine
     if (!q) out.tip = ''
     else out.opts = PEOPLE.filter(p => [p.zh, p.en, p.nt, p.emp].some(v => v.toLowerCase().indexOf(low) >= 0)).slice(0, 8).map(p => person(p))
   } else if (ri.type === 'org') {
-    out.opts = ORGS.filter(x => !q || x.code.toLowerCase().indexOf(low) >= 0 || x.no.toLowerCase().indexOf(low) >= 0 || x.name.toLowerCase().indexOf(low) >= 0).map(x => ({ item: { kind: 'org', id: x.code }, icon: Building2, name: x.code, sub: x.no, meta: P(x.count, 'audience', '人', 'audiences') }))
+    out.opts = ORGS.filter(x => !q || x.code.toLowerCase().indexOf(low) >= 0 || x.no.toLowerCase().indexOf(low) >= 0 || x.name.toLowerCase().indexOf(low) >= 0).map(x => ({ item: { kind: 'org', id: x.code }, icon: Building2, name: x.code, sub: x.no, meta: P(x.count, AUD, '人', AUDS) }))
   } else if (ri.type === 'group') {
-    out.opts = groups.filter(g => g.id !== excludeGroup && (!q || (g.name + ' ' + g.desc).toLowerCase().indexOf(low) >= 0)).map(g => ({ item: { kind: 'group', id: g.id }, icon: Users, name: g.name, sub: g.desc, meta: P(g.count, 'audience', '人', 'audiences'), group: g }))
+    out.opts = groups.filter(g => g.id !== excludeGroup && (!q || (g.name + ' ' + g.desc).toLowerCase().indexOf(low) >= 0)).map(g => ({ item: { kind: 'group', id: g.id }, icon: Users, name: g.name, sub: g.desc, meta: P(g.count, AUD, '人', AUDS), group: g }))
   } else if (ri.type === 'mvpn') {
     const d = q.replace(/\D/g, '')
     if (!q) out.tip = ''
@@ -137,7 +137,7 @@ export function RecvInput({ id, ri, setRi, groups, excludeGroup, bad, isAdded, o
         {/* wide enough for "Saved recipients" in version A (2026-12-04) */}
         <div className={cn(WS_ADD && !noGroups ? 'w-44' : 'w-32', 'shrink-0')}>
           <Select
-            aria-label={L('Audience type', '收件人類型')}
+            aria-label={(WS_ADD ? L('Recipient type', '收件人類型') : L('Audience type', '收件人類型'))}
             value={ri.type}
             options={RI_KEYS.filter(k => !(noGroups && k === 'group')).map(k => ({ value: k, label: riType(k).label }))}
             onChange={v => { set({ type: v as RiType, q: '', open: true, exp: null }); setTimeout(() => inputRef.current?.focus(), 60) }}

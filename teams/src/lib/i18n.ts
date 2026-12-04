@@ -2,10 +2,15 @@
 // so each sentence reads in context and both versions stay side by side.
 import { getApp } from './store'
 import { fmtN, pad, plural } from './data'
+import { WS_ADD } from './variant'
 
 export type Lang = 'en' | 'zh'
 export const isZh = () => getApp().lang === 'zh'
 export const L = (en: string, zh: string) => (isZh() ? zh : en)
+
+// the people a message goes to: "recipient" in version A (?ch=add, PM 2026-12-04), "audience" elsewhere
+export const AUD = WS_ADD ? 'recipient' : 'audience'
+export const AUDS = WS_ADD ? 'recipients' : 'audiences'
 
 // Count + noun. English pluralises; Chinese keeps the measure word, e.g. P(3, 'audience', '位收件人')
 export function P(n: number, en: string, zh: string, enMany?: string) {

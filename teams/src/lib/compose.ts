@@ -4,7 +4,7 @@ import { type WsPrio, tplHasWs,
   CAP, CH_ORDER, ICSD, LIM, ORGS, PMAP, SUPERVISOR, addMin, flatten, fromIso, fmtN, htmlToText, isExtPhone, joinList, plural,
   smsMax, smsWide, tplHasEmail, tplHasNotif, type Channel, type Group, type Person, type Tag, type Template,
 } from './data'
-import { L, P, joinL } from './i18n'
+import { L, P, joinL , AUD, AUDS } from './i18n'
 import { WS_REPLACE } from './variant'
 
 export interface Att { id: string; name: string; size: number }
@@ -145,11 +145,11 @@ export function errs(c: Compose, groups: Group[]): Errs {
   // every empty required field says the same thing
   const req = L('This field is required.', '此欄位為必填。')
   // 1. Receivers and channels
-  if (!c.receivers.length) e.recv = L('Add at least one audience.', '請加入至少一位收件人。')
+  if (!c.receivers.length) e.recv = (WS_ADD ? L('Add at least one recipient.', '請加入至少一位收件人。') : L('Add at least one audience.', '請加入至少一位收件人。'))
   const extP = c.receivers.filter(t => isExtPhone(t)).length, extE = c.receivers.filter(t => t.type === 'ext').length - extP
   if (!c.ch.push && !c.ch.desktop && !c.ch.email && !c.ch.workspace) e.ch = L('Pick at least one channel.', '請選擇至少一個通道。')
   // SMS fallback on: every audience row needs at least one phone ticked
-  if (smsOn(c) && noPhoneRows(c).length) e.phone = L('Choose at least one phone for each audience.', '每一列收件人至少要選一支手機。')
+  if (smsOn(c) && noPhoneRows(c).length) e.phone = (WS_ADD ? L('Choose at least one phone for each recipient.', '每一列收件人至少要選一支手機。') : L('Choose at least one phone for each audience.', '每一列收件人至少要選一支手機。'))
   // an outside contact whose only channel isn't chosen any more (e.g. Email unticked after adding an outside
   // address) gets nothing: Next stops until the channel is chosen again or the contact removed (2026-11-16)
   if (extE && !c.ch.email) e.ext = L('Outside email addresses need the Email channel. Select Email or remove them.', '外部 Email 需要 Email 通道。請勾選 Email，或移除這些收件人。')
@@ -248,7 +248,7 @@ export function reachNote(k: Channel, rc: Reach, c: Compose) {
   if (k === 'sms') return ''
   const miss = k === 'push' ? rc.noDev : rc.people - rc.desktop, parts: string[] = []
   if (miss) parts.push(k === 'push' ? L(P(miss, 'person', '', 'people') + ' without a device', miss + ' 人沒有裝置') : L(P(miss, 'person', '', 'people') + ' without the agent', miss + ' 人沒裝桌面程式'))
-  if (rc.ext) parts.push(L(P(rc.ext, 'external audience', '', 'external audiences') + ' can’t get it', rc.ext + ' 位外部收件人收不到'))
+  if (rc.ext) parts.push(L(P(rc.ext, 'external ' + AUD, '', 'external ' + AUDS) + ' can’t get it', rc.ext + ' 位外部收件人收不到'))
   return parts.length ? parts.join(L('; ', '；')) : L('Everyone can get it', '每個人都收得到')
 }
 

@@ -25,7 +25,7 @@ import {
 } from '../../lib/data'
 import { SENDER_ERR, SENDER_RE, SMS_ERR } from '../../lib/compose'
 import { flash, patchRow, useApp } from '../../lib/store'
-import { L, niceDT } from '../../lib/i18n'
+import { L, niceDT , AUD, AUDS } from '../../lib/i18n'
 import { PrioText } from '../../components/ui'
 import { CHN, ErrText, FormField, NO_HIDE, StatusTag, Two, personVal, pname } from '../../components/ui'
 import { MailHtml, RichText } from '../../components/RichText'
@@ -146,8 +146,8 @@ function DetailModalBody({ m, x, close, onDirty, resend }: { m: SendCtl; x: Rec;
       if (!v.subject.trim()) e.subject = req; else if (v.subject.length > LIM.subject) e.subject = tooLong(LIM.subject)
       if (!v.bodyText.trim()) e.body = req
     }
-    if (!tags.length) e.aud = L('Add at least one audience.', '請加入至少一位收件人。')
-    else if (k === 'sms' && tags.some(x => x.type !== 'ext' && ph.co[x.key] === false && !ph.pp[x.key])) e.aud = L('Choose at least one phone for each audience.', '每一列收件人至少要選一支手機。')
+    if (!tags.length) e.aud = (WS_ADD ? L('Add at least one recipient.', '請加入至少一位收件人。') : L('Add at least one audience.', '請加入至少一位收件人。'))
+    else if (k === 'sms' && tags.some(x => x.type !== 'ext' && ph.co[x.key] === false && !ph.pp[x.key])) e.aud = (WS_ADD ? L('Choose at least one phone for each recipient.', '每一列收件人至少要選一支手機。') : L('Choose at least one phone for each audience.', '每一列收件人至少要選一支手機。'))
   }
   const atD = fromIso(v.at), now = new Date(), max = new Date(now.getFullYear(), now.getMonth() + 3, now.getDate(), now.getHours(), now.getMinutes())
   if (resend && when === 'later') { if (!atD) e.at = L('Pick a date and time.', '請選擇日期和時間。'); else if (atD < now || atD > max) e.at = L('Please select a date between now and next 3 months.', '請選擇現在到未來 3 個月內的日期。') }
@@ -312,7 +312,7 @@ function DetailModalBody({ m, x, close, onDirty, resend }: { m: SendCtl; x: Rec;
 
           <section className="flex flex-col gap-[var(--layout-space-tight)]">
             <div className="flex items-center justify-between gap-2">
-              <span className="flex items-center gap-2"><H3>{L('Audience', '收件人')}</H3>{edit ? null : <ReadOnlyTag />}</span>
+              <span className="flex items-center gap-2"><H3>{(WS_ADD ? L('Recipients', '收件人') : L('Audience', '收件人'))}</H3>{edit ? null : <ReadOnlyTag />}</span>
               {/* once anything has gone out: one link to every message sent, by person, in a dialog of its own (who
                   wasn't reached is there too, with Resend; 2026-11-16: "n not sent" and "View delivery details" merged) */}
               {hasLog && !resend ? <Button variant="link" size="sm" className="!h-auto !min-w-0 !p-0" onClick={() => setLogOpen(true)}>{L('Sent details', '發送明細')}</Button> : null}
@@ -326,7 +326,7 @@ function DetailModalBody({ m, x, close, onDirty, resend }: { m: SendCtl; x: Rec;
               phones={k === 'sms' ? { co: ph.co, pp: ph.pp, set: edit ? (which, keys, val) => setPh(o => ({ ...o, [which]: { ...o[which], ...Object.fromEntries(keys.map(kk => [kk, val])) } })) : undefined } : undefined} />
             {show('aud') ? <ErrText>{show('aud')}</ErrText> : null}
             {/* approved SMS: say before the change that the audience goes back for approval */}
-            {ICSD && st === 'scheduled' && k === 'sms' && !r.bypass ? <span className="text-caption text-fg-secondary">{L('Changing the audience or phones sends this message for SMS approval again.', '更改收件人或手機，這則訊息需要重新送 SMS 審核。')}</span> : null}
+            {ICSD && st === 'scheduled' && k === 'sms' && !r.bypass ? <span className="text-caption text-fg-secondary">{(WS_ADD ? L('Changing the recipients or phones sends this message for SMS approval again.', '更改收件人或手機，這則訊息需要重新送 SMS 審核。') : L('Changing the audience or phones sends this message for SMS approval again.', '更改收件人或手機，這則訊息需要重新送 SMS 審核。'))}</span> : null}
           </section>
         </div>
 
@@ -403,7 +403,7 @@ function Facts({ m, x, audN, time }: { m: SendCtl; x: Rec; audN: number | null; 
       {isWs(k) ? <DescriptionItem label={L('Priority', '優先程度')}><PrioText p={r.ws?.prio || 'general'} /></DescriptionItem> : null}
       {isWs(k) ? <DescriptionItem label={L('Also shown as', '同時顯示為')}>{r.ws && (r.ws.modal || r.ws.banner || r.ws.app) ? [r.ws.app ? L('In-app notice', 'AP 內嵌公告') : '', r.ws.banner ? L('Global top banner', '全域置頂橫幅') : '', r.ws.modal ? L('Modal', '彈出視窗') : ''].filter(Boolean).join(', ') : <span className="text-fg-muted">—</span>}</DescriptionItem> : null}
       <DescriptionItem label={L('Sender', '寄件人')}>{sender || <span className="text-fg-muted">—</span>}</DescriptionItem>
-      <DescriptionItem label={L('Audience', '收件人數')}>{audN !== null ? <span className="tabular-nums">{fmtN(audN)}</span> : <span className="inline-flex"><AudienceN x={x} /></span>}</DescriptionItem>
+      <DescriptionItem label={(WS_ADD ? L('Recipients', '收件人數') : L('Audience', '收件人數'))}>{audN !== null ? <span className="tabular-nums">{fmtN(audN)}</span> : <span className="inline-flex"><AudienceN x={x} /></span>}</DescriptionItem>
       <DescriptionItem label={L('Template', '模板')}>{tpl || <span className="text-fg-muted">—</span>}</DescriptionItem>
       <DescriptionItem label={L('Created', '建立時間')}><span className="tabular-nums">{r.created}</span></DescriptionItem>
       <DescriptionItem label={L('Send time', '傳送時間')}>{time || <span className="tabular-nums">{curTime(r, k)}</span>}</DescriptionItem>
@@ -432,7 +432,7 @@ export function AudTable({ tags, onRemove, phones }: { tags: RTag[]; onRemove?: 
     return { t, label: t.id!, kind: L('Person', '人員'), ppl: [] }
   })
   const cols = React.useMemo(() => [
-    acol.display({ id: 'who', header: L('Audience', '收件人'), meta: { width: phones ? 320 : 480 }, cell: i => {
+    acol.display({ id: 'who', header: (WS_ADD ? L('Recipient', '收件人') : L('Audience', '收件人')), meta: { width: phones ? 320 : 480 }, cell: i => {
       const x = i.row.original, t = x.t, p = t.type === 'person' ? PMAP[t.id!] : null
       const Icon = t.type === 'group' ? Users : t.type === 'org' ? Building2 : isExtMvpn(t) ? Hash : isExtPhone(t) ? Phone : Mail
       const many = t.type === 'group' || t.type === 'org'
@@ -443,7 +443,7 @@ export function AudTable({ tags, onRemove, phones }: { tags: RTag[]; onRemove?: 
             <span className="truncate text-body">{x.label}</span>
             <Tag size="sm" color="neutral">{x.kind}</Tag>
           </>}
-          {many ? <Button variant="link" size="sm" className="!h-auto !min-w-0 shrink-0 !p-0 tabular-nums" aria-label={L('See the ' + x.ppl.length + ' members of ', '查看成員：') + x.label} onClick={() => setMem({ name: x.label, kind: x.kind, people: x.ppl.map(y => PMAP[y.pid]).filter(Boolean), group: t.type === 'group' ? t.id : undefined })}>{L(fmtN(x.ppl.length) + (x.ppl.length === 1 ? ' audience' : ' audiences'), x.ppl.length + ' 人')}</Button> : null}
+          {many ? <Button variant="link" size="sm" className="!h-auto !min-w-0 shrink-0 !p-0 tabular-nums" aria-label={L('See the ' + x.ppl.length + ' members of ', '查看成員：') + x.label} onClick={() => setMem({ name: x.label, kind: x.kind, people: x.ppl.map(y => PMAP[y.pid]).filter(Boolean), group: t.type === 'group' ? t.id : undefined })}>{L(fmtN(x.ppl.length) + (x.ppl.length === 1 ? ' ' + AUD : ' ' + AUDS), x.ppl.length + ' 人')}</Button> : null}
         </span>
       )
     } }),
@@ -457,7 +457,7 @@ export function AudTable({ tags, onRemove, phones }: { tags: RTag[]; onRemove?: 
           : <Checkbox checked={on(i.row.original.t.key)} disabled={!phones.set} onCheckedChange={val => phones.set && phones.set(w, [i.row.original.t.key], !!val)} aria-label={label} /> })
     }) : []),
   ], [app.lang, app.groups, phones, tags])
-  if (!tags.length) return <Empty icon={Users} title={L('No audience yet', '還沒有收件人')} description={L('Search above, or use Batch import.', '在上方搜尋，或使用批次匯入。')} />
+  if (!tags.length) return <Empty icon={Users} title={(WS_ADD ? L('No recipients yet', '還沒有收件人') : L('No audience yet', '還沒有收件人'))} description={L('Search above, or use Batch import.', '在上方搜尋，或使用批次匯入。')} />
   return (
     <>
       <DataTable tableOptions={NO_HIDE} columns={cols as any} data={rows} bordered height={rows.length > 6 ? '320px' : 'auto'} getRowId={x => x.t.key}

@@ -1,4 +1,5 @@
 // Messages list: search, filters, table with row actions and pagination
+import { WS_ADD } from '../../lib/variant'
 import * as React from 'react'
 import {
   Button, DataTable, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, Empty, Input,
@@ -117,7 +118,7 @@ export function SendList({ m, intro }: { m: SendCtl; intro?: React.ReactNode }) 
     col.accessor('status', { header: L('Status', '狀態'), meta: { width: 168 }, enableSorting: false, cell: i => <StatusTag s={i.getValue()} /> }),
     col.accessor(r => m.tplName(r.tpl), { id: 'tpl', header: L('Template', '模板'), meta: { width: 140 }, cell: i => i.getValue() ? <Trunc text={i.getValue()} /> : <span className="text-fg-muted">—</span> }),
     // sorts by how many people it goes to
-    col.accessor('total', { id: 'recv', header: L('Reach / Audience', '送達 / 收件人'), meta: { width: 148 }, cell: i => {
+    col.accessor('total', { id: 'recv', header: (WS_ADD ? L('Reach / Recipients', '送達 / 收件人') : L('Reach / Audience', '送達 / 收件人')), meta: { width: 148 }, cell: i => {
       const r = i.row.original, fails = (r.status === 'sent' || r.status === 'error') ? r.total - r.ok : 0
       return (
         <span className="flex w-full min-w-0 flex-col gap-1">

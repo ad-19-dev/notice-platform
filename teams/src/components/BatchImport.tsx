@@ -15,6 +15,7 @@
 //   - The caret can sit between tags (click a gap; ←/→, Home/End); Shift+←/→ select a tag; between tags
 //     Backspace/Delete remove the tag beside the caret, at the end Backspace selects the last tag first. Click a tag to
 //     edit it as plain text in the same spot. Removing a tag also removes its hidden repeats.
+import { WS_ADD } from '../lib/variant'
 import * as React from 'react'
 import { Button, CircularProgress, Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Popover, PopoverAnchor, PopoverContent, Select, Tag, Tooltip, TooltipContent, TooltipTrigger, cn } from '@qijenchen/design-system'
 import { PMAP, splitTokens, type ListKind, type Tag as RTag } from '../lib/data'
@@ -275,7 +276,7 @@ export function BatchImportDialog({ open, onClose, onAdd, has, opts, noun = 'aud
         {k ? (n || bad.length ? L(', ' + k + ' not checked yet', '，' + k + ' 筆尚未檢查') : L(k + (k === 1 ? ' entry' : ' entries'), k + ' 筆')) : null}
         {errNow ? <>{L('. ', '。')}<span className="text-error-text">{L('Fix or remove invalid to save.', '請修改或移除無效的才能儲存。')}</span> {rmLink}</> : null}
       </span>
-  const word = noun === 'member' ? L('members', '位成員') : L('audiences', '位收件人')
+  const word = noun === 'member' ? L('members', '位成員') : (WS_ADD ? L('recipients', '位收件人') : L('audiences', '位收件人'))
 
   // the input, where the caret is; between tags with nothing typed it takes no room (a drawn caret stands in)
   const inputBox = (

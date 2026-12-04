@@ -1,6 +1,7 @@
 // Creating a team and managing its members. Each team has a shared sending space; adding someone here gives
 // them all of its messages, audience groups and templates. Teams are open like chat groups: any member can
 // add or remove people, and anyone can leave; there are no admins.
+import { WS_ADD } from '../lib/variant'
 import * as React from 'react'
 import {
   Button, Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Input, Popover,
@@ -70,7 +71,7 @@ function MemberList({ pids, onRemove }: { pids: string[]; onRemove: (pid: string
 export function leaveCf(team: Team, done: () => void): Confirm {
     const a = getApp(), last = team.members.length === 1
     const n = { msg: a.rows.filter(r => r.team === team.id).length, grp: a.groups.filter(g => g.team === team.id).length, tpl: a.templates.filter(t => t.team === team.id).length }
-    const what = L(P(n.msg, 'message', '') + ', ' + P(n.grp, 'audience group', '') + ' and ' + P(n.tpl, 'template', ''), n.msg + ' 則訊息、' + n.grp + ' 個收件群組和 ' + n.tpl + ' 個模板')
+    const what = L(P(n.msg, 'message', '') + ', ' + P(n.grp, WS_ADD ? 'recipient list' : 'audience group', '') + ' and ' + P(n.tpl, 'template', ''), n.msg + ' 則訊息、' + n.grp + (WS_ADD ? ' 份收件人清單和 ' : ' 個收件群組和 ') + n.tpl + ' 個模板')
     return {
       title: L('Leave ' + team.name + '?', '要離開「' + team.name + '」嗎？'),
       text: last ? L('You’re the last member. Leaving deletes this project.', '你是最後一位成員，離開後這個專案會被刪除。') : L('You’ll lose access to this project, including what you made there. Anyone in the project can add you back.', '離開後你就看不到這個專案，包括你在裡面建立的內容。專案裡的任何人都能再把你加回來。'),

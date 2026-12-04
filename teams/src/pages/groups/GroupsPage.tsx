@@ -140,7 +140,7 @@ function GroupList({ m }: { m: GCtl }) {
         <Trunc text={i.row.original.desc || L('No description', '沒有說明')} className="text-caption text-fg-secondary" />
       </span>
     ) }),
-    gcol.accessor('count', { header: L('Audience', '人數'), meta: { width: 96 }, cell: i => <span className="font-medium tabular-nums">{fmtN(i.getValue())}</span> }),
+    gcol.accessor('count', { header: (WS_ADD ? L('Recipients', '人數') : L('Audience', '人數')), meta: { width: 96 }, cell: i => <span className="font-medium tabular-nums">{fmtN(i.getValue())}</span> }),
     // who changed it last and when (2026-11-23)
     gcol.accessor('updated', { header: L('Last update', '最後更新'), meta: { width: 200 }, cell: i => { const x = i.row.original, p = PMAP[x.updater || x.creator] || PEOPLE[0]; return <Two a={pname(p)} b={<span className="tabular-nums">{x.updated}</span>} /> } }),  // the name, then the date and time, no avatar (2026-11-23)
     // the personal space holds only your own groups, so Created by appears in team spaces only
@@ -187,7 +187,7 @@ function GroupEditor({ m }: { m: GCtl }) {
           </div>
         </Section>
 
-        <Section title={L('Audience', '收件人')}>
+        <Section title={(WS_ADD ? L('Recipients', '收件人') : L('Audience', '收件人'))}>
           <div className="flex flex-col gap-[var(--layout-space-tight)]">
             {/* the send flow's search and Batch import; the list below is the send flow's audience list (2026-11-18): an org
                 or group is one row with a link to its people, no per-channel columns */}

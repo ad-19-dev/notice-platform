@@ -13,7 +13,7 @@ import { BatchImportDialog } from '../../components/BatchImport'
 import { Banner, FmtChips, FormField, IconBox, KV, ListBox, ListKindField, ListRow, PAvatar, Two, listKindExample } from '../../components/ui'
 import { groupInSpace, tplInSpace } from '../../lib/teams'
 import type { SendCtl } from './ctl'
-import { L, P, tx } from '../../lib/i18n'
+import { L, P, tx , AUD, AUDS } from '../../lib/i18n'
 
 function Shell({ open, onClose, title, sub, width = 560, children, foot }: { open: boolean; onClose: () => void; title: string; sub?: React.ReactNode; width?: number; children: React.ReactNode; foot: React.ReactNode }) {
   return (
@@ -48,7 +48,7 @@ export function ImportDialog({ m }: { m: SendCtl }) {
     onAdd={(ok, left) => {
       m.setC({ receivers: m.s.c.receivers.concat(ok.map(x => x.tag)) })
       close()
-      flash(L('Added ', '已加入 ') + P(ok.length, 'audience', '位收件人') + (left ? L(' · ' + left + ' not added', '・' + left + ' 筆未加入') : ''))
+      flash(L('Added ', '已加入 ') + P(ok.length, AUD, '位收件人') + (left ? L(' · ' + left + ' not added', '・' + left + ' 筆未加入') : ''))
     }} />
 }
 

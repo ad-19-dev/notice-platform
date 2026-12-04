@@ -23,7 +23,7 @@ import {
 } from '../../lib/compose'
 import { useApp } from '../../lib/store'
 import { WS_ADD, WS_REPLACE } from '../../lib/variant'
-import { L, P, joinL, niceDT } from '../../lib/i18n'
+import { L, P, joinL, niceDT , AUD, AUDS } from '../../lib/i18n'
 import { PlaceThumb, PrioText } from '../../components/ui'
 import { Banner, CHN, ChIcons, ErrText, FmtChips, FormatBlock, FormField, IconBox, KV, Meter, PAvatar, Section, Two, personVal } from '../../components/ui'
 import { RecvInput, riKey } from '../../components/RecvInput'
@@ -35,7 +35,7 @@ import type { SendCtl } from './ctl'
 
 const title = (mode: string) => ({
   new: L('New message', '新訊息'), edit: L('Edit message', '編輯訊息'),
-  duplicate: L('Duplicate message', '複製訊息'), resend: L('Resend to missed audiences', '重寄給未送達的人'),
+  duplicate: L('Duplicate message', '複製訊息'), resend: (WS_ADD ? L('Resend to missed recipients', '重寄給未送達的人') : L('Resend to missed audiences', '重寄給未送達的人')),
 } as Record<string, string>)[mode] || L('New message', '新訊息')
 
 export function ComposeView({ m }: { m: SendCtl }) {
@@ -61,7 +61,7 @@ export function ComposeView({ m }: { m: SendCtl }) {
 
 function StepBar({ m, e }: { m: SendCtl; e: Errs }) {
   const c = m.s.c, narrow = useIsNarrowViewport()
-  const steps = [L('Channels & audience', '通道與收件人'), L('Message', '訊息內容'), L('Schedule & preview', '排程與預覽')]
+  const steps = [(WS_ADD ? L('Channels & recipients', '通道與收件人') : L('Channels & audience', '通道與收件人')), L('Message', '訊息內容'), L('Schedule & preview', '排程與預覽')]
   const done = [1, 2, 3].filter(n => n !== c.step && n <= c.maxStep && stepOk(n, e)).map(n => 's' + n)
   // on a phone the three steps don't fit side by side
   if (narrow) return (
@@ -147,7 +147,7 @@ function RecvTable({ m }: { m: SendCtl }) {
   // the audience list only answers "who did I pick": one column, with the type and (for orgs and groups) the
   // head count beside the name; what each channel reaches is shown on the channel cards below
   const cols = React.useMemo(() => [
-    rcol.display({ id: 'who', header: L('Audience', '收件人'), meta: { width: 320 }, cell: i => {
+    rcol.display({ id: 'who', header: (WS_ADD ? L('Recipient', '收件人') : L('Audience', '收件人')), meta: { width: 320 }, cell: i => {
       const x = i.row.original, t = x.t, p = t.type === 'person' ? PMAP[t.id!] : null
       const Icon = t.type === 'group' ? Users : t.type === 'org' ? Building2 : isExtMvpn(t) ? Hash : isExtPhone(t) ? Phone : Mail
       const many = t.type === 'group' || t.type === 'org'
@@ -161,7 +161,7 @@ function RecvTable({ m }: { m: SendCtl }) {
               <Tag size="sm" color="neutral">{x.kind}</Tag>
             </>}
           {/* an org or group's head count opens its member list */}
-          {many ? <Button variant="link" size="sm" className="!h-auto !min-w-0 shrink-0 !p-0 tabular-nums" aria-label={L('See the ' + fmtN(x.cnt) + ' members of ', '查看成員：') + x.label} onClick={() => setMem({ name: x.label, kind: x.kind, people: x.ppl, group: t.type === 'group' ? t.id : undefined })}>{P(x.cnt, 'audience', '人', 'audiences')}</Button> : null}
+          {many ? <Button variant="link" size="sm" className="!h-auto !min-w-0 shrink-0 !p-0 tabular-nums" aria-label={L('See the ' + fmtN(x.cnt) + ' members of ', '查看成員：') + x.label} onClick={() => setMem({ name: x.label, kind: x.kind, people: x.ppl, group: t.type === 'group' ? t.id : undefined })}>{P(x.cnt, AUD, '人', AUDS)}</Button> : null}
           {x.badgeBtn ? <Button size="xs" variant="secondary" onClick={() => m.openNumbers()}>{x.badge}</Button> : x.badge ? <Tag size="sm">{x.badge}</Tag> : null}
         </span>
       )
@@ -173,7 +173,7 @@ function RecvTable({ m }: { m: SendCtl }) {
     ] : []),
   ], [m, app.lang, sms, c.smsCO, c.smsPP, c.receivers])
 
-  if (!c.receivers.length) return <Empty icon={Users} title={L('No audience yet', '還沒有收件人')} description={L('Search above, or use Batch import.', '在上方搜尋，或使用批次匯入。')} />
+  if (!c.receivers.length) return <Empty icon={Users} title={(WS_ADD ? L('No recipients yet', '還沒有收件人') : L('No audience yet', '還沒有收件人'))} description={L('Search above, or use Batch import.', '在上方搜尋，或使用批次匯入。')} />
   return (
     <div ref={wrapRef} className="flex flex-col gap-2">
       <DataTable tableOptions={NO_HIDE} columns={cols as any} data={rows} bordered height={rows.length > 8 ? '360px' : 'auto'} getRowId={x => x.t.key}
@@ -297,7 +297,7 @@ function Step1({ m, e }: { m: SendCtl; e: Errs }) {
         </div>
       </Section>
 
-      <Section title={L('Audience', '收件人')}>
+      <Section title={(WS_ADD ? L('Recipients', '收件人') : L('Audience', '收件人'))}>
         <div className="flex flex-col gap-[var(--layout-space-tight)]">
           <RecvInput
             id="ri-send" ri={s.ri} setRi={ri => m.set({ ri })} groups={app.groups.filter(g => groupInSpace(g))}
@@ -306,7 +306,7 @@ function Step1({ m, e }: { m: SendCtl; e: Errs }) {
             extra={<Button variant="tertiary" startIcon={Upload} onClick={() => m.openImport()}>{L('Batch import', '批次匯入')}</Button>}
           />
           <RecvTable m={m} />
-          {tried[1] && !hasR ? <ErrText>{L('Add at least one audience.', '請加入至少一位收件人。')}</ErrText> : null}
+          {tried[1] && !hasR ? <ErrText>{(WS_ADD ? L('Add at least one recipient.', '請加入至少一位收件人。') : L('Add at least one audience.', '請加入至少一位收件人。'))}</ErrText> : null}
           {tried[1] && e.phone ? <ErrText>{e.phone}</ErrText> : null}
           {tried[1] && e.ext ? <ErrText>{e.ext}</ErrText> : null}
           {tried[1] && e.extp ? <ErrText>{e.extp}</ErrText> : null}
@@ -357,7 +357,7 @@ function ReachByChannel({ m, rc }: { m: SendCtl; rc: Reach }) {
       ) : (
         <div className="flex flex-wrap items-center gap-3 rounded-md border border-divider px-3 py-2">
           <span className={cn('flex-1 text-body', stale ? 'text-warning-text' : 'text-fg-secondary')}>
-            {stale ? L('Audience or channels updated. Check again to refresh coverage.', '收件人或通道已更新，請重新檢查以更新涵蓋範圍。')
+            {stale ? (WS_ADD ? L('Recipients or channels updated. Check again to refresh coverage.', '收件人或通道已更新，請重新檢查以更新涵蓋範圍。') : L('Audience or channels updated. Check again to refresh coverage.', '收件人或通道已更新，請重新檢查以更新涵蓋範圍。'))
               : L('Check reachable and undeliverable messages for each channel.', '查看每個通道可送達與無法送達的訊息。')}
           </span>
           <Button variant="secondary" size="sm" startIcon={Calculator} loading={busy} disabled={busy} onClick={check}>{stale ? L('Check again', '重新檢查') : L('Check coverage', '檢查涵蓋')}</Button>
@@ -377,7 +377,7 @@ function NotCoveredDialog({ k, name, list, onClose }: { k: CoverCh | null; name:
   const t = q.trim().toLowerCase(), rows = list.filter(x => !t || x.name.toLowerCase().indexOf(t) >= 0)
   const shown = rows.slice((page - 1) * NC_PER, page * NC_PER)
   const cols = React.useMemo(() => [
-    ncol.display({ id: 'n', header: L('Audience', '收件人'), meta: { width: 280 }, cell: i => { const x = i.row.original; return x.p ? <PersonDisplay value={personVal(x.p)} /> : <span className="flex min-w-0 items-center gap-2"><span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-muted">{x.name.indexOf('@') >= 0 ? <Mail className="size-3.5 text-fg-secondary" aria-hidden /> : <Phone className="size-3.5 text-fg-secondary" aria-hidden />}</span><span className="truncate text-body">{x.name}</span></span> } }),
+    ncol.display({ id: 'n', header: (WS_ADD ? L('Recipient', '收件人') : L('Audience', '收件人')), meta: { width: 280 }, cell: i => { const x = i.row.original; return x.p ? <PersonDisplay value={personVal(x.p)} /> : <span className="flex min-w-0 items-center gap-2"><span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-muted">{x.name.indexOf('@') >= 0 ? <Mail className="size-3.5 text-fg-secondary" aria-hidden /> : <Phone className="size-3.5 text-fg-secondary" aria-hidden />}</span><span className="truncate text-body">{x.name}</span></span> } }),
     // how they were added: Person, Org or Group (someone added more than one way shows each), or Phone / Email for external contacts
     // where they came from: the org or group's name and its type tag; a type tag alone when added on their own
     ncol.display({ id: 't', header: L('Source', '來源'), meta: { width: 220 }, cell: i => <span className="flex flex-col gap-1">{i.row.original.srcs.map(x => <span key={(x.name || '') + x.tag} className="flex min-w-0 items-center gap-1.5">{x.name ? <span className="truncate text-body">{x.name}</span> : null}<Tag size="sm" color="neutral">{x.tag}</Tag></span>)}</span> }),
@@ -438,7 +438,7 @@ function Step2({ m, e }: { m: SendCtl; e: Errs }) {
   const edSender = e.dsender && (tried[2] || !SENDER_RE.test(c.dSender) || c.dSender.length > LIM.sender) ? e.dsender : '', edTitle = show('dtitle', c.dTitle, LIM.dTitle), edContent = show('dcontent', c.dContent, LIM.desktop)
   const noNotif = tpl && hasN && !tplHasNotif(tpl) ? <Banner tone="neutral">{L('This template has no notification text.', '這個模板沒有通知內容。')}</Banner> : null
   return (
-    <Section title={c.only ? L('Edit content', '編輯內容') : L('Message details', '訊息詳情')} sub={c.only ? L('Changes apply to ' + CHN[c.only].name + ' only. Audiences and other channels stay the same.', '只會改到 ' + CHN[c.only].name + '，收件人和其他通道不變。') : L('Compose the message title and body to be sent to your audience.', '撰寫要傳送給收件人的訊息標題和內容。')}>
+    <Section title={c.only ? L('Edit content', '編輯內容') : L('Message details', '訊息詳情')} sub={c.only ? L('Changes apply to ' + CHN[c.only].name + ' only. ' + (WS_ADD ? 'Recipients' : 'Audiences') + ' and other channels stay the same.', '只會改到 ' + CHN[c.only].name + '，收件人和其他通道不變。') : (WS_ADD ? L('Compose the message title and body to be sent to your recipients.', '撰寫要傳送給收件人的訊息標題和內容。') : L('Compose the message title and body to be sent to your audience.', '撰寫要傳送給收件人的訊息標題和內容。'))}>
       <div className="flex flex-col gap-[calc(var(--layout-space-loose)*2)]">
         {c.only ? null : <TplChoice m={m} />}
         {/* tNotice first, as in step 1 (study, 2026-11-24) */}
@@ -684,7 +684,7 @@ function ResultView({ m }: { m: SendCtl }) {
     { k: L('Channels', '通道'), v: r.chs.map(k => CHN[k].name).join(L(', ', '、')) },
     { k: L('Submitted', '送出時間'), v: r.when },
     { k: L('Sends', '傳送時間'), v: r.sends },
-    { k: L('Audience', '收件人'), v: fmtN(r.total) },
+    { k: (WS_ADD ? L('Recipients', '收件人') : L('Audience', '收件人')), v: fmtN(r.total) },
   ]
   const text = both ? L('Your supervisor reviews it first, then the SMS reviewer. We’ll notify you at each step.', '先由主管審核，再由 SMS 審核人員審核，每一步都會通知你。')
     : ap.icsd ? L('The SMS reviewer will review it. We’ll notify you when it’s approved.', 'SMS 審核人員審核後會通知你。')

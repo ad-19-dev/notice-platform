@@ -5,7 +5,7 @@ import { createColumnHelper } from '@tanstack/react-table'
 import { Search } from 'lucide-react'
 import { NO_HIDE, PAvatar, Two, personVal } from './ui'
 import { addedAs, type AddedAs, type Person } from '../lib/data'
-import { L, P } from '../lib/i18n'
+import { L, P , AUD, AUDS } from '../lib/i18n'
 
 // group: the group's id, so each member shows how they were added; orgs have no such thing
 export interface MemberSet { name: string; kind: string; people: Person[]; group?: string }
@@ -31,7 +31,7 @@ export function MembersDialog({ set, onClose }: { set: MemberSet | null; onClose
           <DialogHeader>
             <div className="flex flex-col gap-0.5">
               <DialogTitle>{set.name}</DialogTitle>
-              <DialogDescription className="sr-only">{set.kind + ' · ' + P(set.people.length, 'audience', '人', 'audiences')}</DialogDescription>
+              <DialogDescription className="sr-only">{set.kind + ' · ' + P(set.people.length, AUD, '人', AUDS)}</DialogDescription>
             </div>
           </DialogHeader>
           <DialogBody>
