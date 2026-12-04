@@ -61,13 +61,13 @@ const isWs = (k: Channel) => k === 'workspace' || (k === 'desktop' && WS_REPLACE
 
 // ---------- the form behind the dialog: content fields, audience and send time ----------
 // wTitle / wHtml / wText: tNotice's title and formatted content (study, 2026-11-24)
-type Vals = { wbText: string; wbBtn: string; wmTitle: string; wmHtml: string; wmText: string; wTitle: string; wHtml: string; wText: string; sender: string; pTitle: string; content: string; dTitle: string; sms: string; subject: string; html: string; bodyText: string; at: string }
+type Vals = { wbText: string; wmTitle: string; wmHtml: string; wmText: string; wTitle: string; wHtml: string; wText: string; sender: string; pTitle: string; content: string; dTitle: string; sms: string; subject: string; html: string; bodyText: string; at: string }
 const isoOf = (dt: string) => dt.replace(/\//g, '-').replace(' ', 'T')
 const curTime = (r: Row, k: Channel) => (r.chSched && r.chSched[k === 'sms' ? 'push' : k]) || r.sched || r.created
 function initVals(r: Row, k: Channel): Vals {
   const d = r.desk || r, em = r.email && r.email.mode === 'own' ? r.email : null
   return {
-    wbText: r.ws?.b?.text || '', wbBtn: r.ws?.b?.btn || '', wmTitle: r.ws?.m?.title || '', wmHtml: r.ws?.m?.html || '', wmText: 'x',
+    wbText: r.ws?.b?.text || '', wmTitle: r.ws?.m?.title || '', wmHtml: r.ws?.m?.html || '', wmText: 'x',
     wTitle: r.ws ? r.ws.title : r.title, wHtml: r.ws ? r.ws.html : textToHtml(r.content), wText: 'x',
     sender: k === 'desktop' ? d.sender : r.sender,
     // Mobile notifications has its own title field (2026-11-18); older records that put the title on the content's
@@ -108,7 +108,7 @@ function DetailModalBody({ m, x, close, onDirty, resend }: { m: SendCtl; x: Rec;
   const tOf = (x: string) => { const d = fromIso(x); return d ? d.getTime() : x }
   const timeChanged = tOf(v.at) !== tOf(init.v.at)
   // only this channel's own fields count as changes
-  const own = (o: Vals) => ws ? [o.wTitle, o.wHtml, o.wbText, o.wbBtn, o.wmTitle, o.wmHtml] : k === 'email' ? [o.subject, o.html] : k === 'desktop' ? [o.sender, o.dTitle, o.content] : k === 'sms' ? [o.sender, o.pTitle, o.content, o.sms] : [o.sender, o.pTitle, o.content]
+  const own = (o: Vals) => ws ? [o.wTitle, o.wHtml, o.wbText, o.wmTitle, o.wmHtml] : k === 'email' ? [o.subject, o.html] : k === 'desktop' ? [o.sender, o.dTitle, o.content] : k === 'sms' ? [o.sender, o.pTitle, o.content, o.sms] : [o.sender, o.pTitle, o.content]
   const phChanged = k === 'sms' && phOf(ph, tags) !== phOf(initPh, tags)
   // Scheduled Mobile notifications (SMS) approved by ICSD (2026-11-19, with PM): changing who gets it (the audience
   // or the phones) no longer matches what was approved, so saving sends it back for approval. Text and time don't.
@@ -131,7 +131,7 @@ function DetailModalBody({ m, x, close, onDirty, resend }: { m: SendCtl; x: Rec;
       if (!v.wTitle.trim()) e.wTitle = req; else if (v.wTitle.length > LIM.wTitle) e.wTitle = tooLong(LIM.wTitle)
       if (!v.wText.trim()) e.wBody = req
       const need = (k: string, s: string, n: number) => { if (!s.trim()) e[k] = req; else if (s.length > n) e[k] = tooLong(n) }
-      if (r.ws?.banner) { need('wbText', v.wbText, LIM.wbText); need('wbBtn', v.wbBtn, LIM.wbBtn) }
+      if (r.ws?.banner) { need('wbText', v.wbText, LIM.wbText) }
       if (r.ws?.modal) { need('wmTitle', v.wmTitle, LIM.wmTitle); if (!v.wmText.trim()) e.wmContent = req }
     }
     if (k === 'desktop' && !ws) {
@@ -158,7 +158,7 @@ function DetailModalBody({ m, x, close, onDirty, resend }: { m: SendCtl; x: Rec;
       const p: Partial<Row> = { fresh: Date.now(), updater: ME, updatedAt: fmtDT(new Date()) }
       if (k === 'push' || k === 'sms') { p.sender = v.sender.trim(); p.content = v.content.trim(); p.title = v.pTitle.trim(); if (k === 'sms') p.smsText = v.sms.trim() }
       if (ws) p.ws = { ...(r.ws || {}), title: v.wTitle.trim(), html: cleanHtml(v.wHtml),
-        b: r.ws?.banner ? { text: v.wbText.trim(), btn: v.wbBtn.trim() } : r.ws?.b, m: r.ws?.modal ? { title: v.wmTitle.trim(), html: cleanHtml(v.wmHtml) } : r.ws?.m }
+        b: r.ws?.banner ? { text: v.wbText.trim() } : r.ws?.b, m: r.ws?.modal ? { title: v.wmTitle.trim(), html: cleanHtml(v.wmHtml) } : r.ws?.m }
       else if (k === 'desktop') { const nd = { sender: v.sender.trim(), title: v.dTitle.trim(), content: v.content.trim() }; if (r.channels.indexOf('push') >= 0) p.desk = nd; else { p.sender = nd.sender; p.title = nd.title; p.content = nd.content } }
       if (k === 'email') p.email = { mode: 'own', subject: v.subject.trim(), html: cleanHtml(v.html), atts: (r.email && r.email.atts) || [] }
       if (tagKeys(tags) !== tagKeys(init.tags)) {
@@ -265,7 +265,6 @@ function DetailModalBody({ m, x, close, onDirty, resend }: { m: SendCtl; x: Rec;
               {r.ws?.banner ? <>
                 <PartHead title={L('Top banner', '置頂橫幅')} />
                 <FormField id="dm-wbtext" label={L('Banner text', '橫幅文字')} required={edit} count={cnt(v.wbText.length, LIM.wbText)} over={v.wbText.length > LIM.wbText} error={show('wbText')}><Input id="dm-wbtext" mode={mode} value={v.wbText} error={!!show('wbText')} onChange={ev => set({ wbText: ev.target.value })} /></FormField>
-                <FormField id="dm-wbbtn" label={L('Button label', '按鈕文字')} required={edit} count={cnt(v.wbBtn.length, LIM.wbBtn)} over={v.wbBtn.length > LIM.wbBtn} error={show('wbBtn')}><Input id="dm-wbbtn" mode={mode} value={v.wbBtn} error={!!show('wbBtn')} onChange={ev => set({ wbBtn: ev.target.value })} /></FormField>
               </> : null}
               {r.ws?.modal ? <>
                 <PartHead title={L('Modal', '彈出視窗')} />

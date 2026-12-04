@@ -474,9 +474,8 @@ function WsField({ m, id, label, k, v, lim, err, hint, area }: { m: SendCtl; id:
 function WsBannerBlock({ m, show }: { m: SendCtl; show: (k: keyof Errs, v: string, n: number) => string }) {
   const c = m.s.c
   return (
-    <FormatBlock title={L('Top banner', '置頂橫幅')} icon={PanelTop} desc={L('Pinned at the top of tWorkspace. Its button opens the full announcement.', '置頂顯示在 tWorkspace 最上方，按鈕會開啟完整公告。')}>
+    <FormatBlock title={L('Top banner', '置頂橫幅')} icon={PanelTop} desc={L('Pinned at the top of tWorkspace. Its View details button, always there, opens the full announcement.', '置頂顯示在 tWorkspace 最上方。固定會有「View details」按鈕，點擊後開啟完整公告。')}>
       <WsField m={m} id="f-wbtext" label={L('Banner text', '橫幅文字')} k="wbText" v={c.wbText} lim={LIM.wbText} err={show('wbtext', c.wbText, LIM.wbText)} />
-      <WsField m={m} id="f-wbbtn" label={L('Button label', '按鈕文字')} k="wbBtn" v={c.wbBtn} lim={LIM.wbBtn} err={show('wbbtn', c.wbBtn, LIM.wbBtn)} />
     </FormatBlock>
   )
 }
@@ -531,7 +530,7 @@ function Preview({ c, counts }: { c: Compose; counts: Partial<Record<PreviewChan
   const [cur, setCur] = React.useState<PreviewChannel>(chs[0])
   const k = chs.indexOf(cur) >= 0 ? cur : chs[0]
   if (!k) return null
-  const d = k === 'desktop', msg = { sender: (d ? c.dSender : c.sender).trim(), title: d ? c.dTitle.trim() : c.title.trim(), content: (d ? c.dContent : c.content).trim(), smsText: c.smsText.trim(), subject: c.subject.trim(), html: cleanHtml(c.html), wTitle: c.wTitle.trim(), wHtml: cleanHtml(c.wHtml), b: { text: c.wbText.trim(), btn: c.wbBtn.trim() }, m: { title: c.wmTitle.trim(), html: cleanHtml(c.wmHtml) }, urgent: wsOn(c) && c.wsUrgent }
+  const d = k === 'desktop', msg = { sender: (d ? c.dSender : c.sender).trim(), title: d ? c.dTitle.trim() : c.title.trim(), content: (d ? c.dContent : c.content).trim(), smsText: c.smsText.trim(), subject: c.subject.trim(), html: cleanHtml(c.html), wTitle: c.wTitle.trim(), wHtml: cleanHtml(c.wHtml), b: { text: c.wbText.trim() }, m: { title: c.wmTitle.trim(), html: cleanHtml(c.wmHtml) }, urgent: wsOn(c) && c.wsUrgent }
   const nameOf = (x: PreviewChannel) => x === 'sms' ? 'SMS' : x === 'wsbanner' ? L('Top banner', '置頂橫幅') : x === 'wsmodal' ? L('Modal', '彈出視窗') : x === 'workspace' ? CHN[WS_REPLACE ? 'desktop' : 'workspace'].name : CHN[x].name
   return (
     <div className="flex flex-col gap-[var(--layout-space-tight)] rounded-md border border-divider p-[var(--layout-space-tight)]">

@@ -7,7 +7,7 @@ import { Mail, MessageSquareText, Monitor, Pin, Smartphone, Sparkles } from 'luc
 import { Alert, Button, Tag } from '@qijenchen/design-system'
 
 export type PreviewChannel = 'push' | 'desktop' | 'sms' | 'email' | 'workspace' | 'wsbanner' | 'wsmodal'
-export interface PreviewMessage { sender: string; title: string; content: string; smsText: string; subject: string; html: string; wTitle?: string; wHtml?: string; b?: { text: string; btn: string }; m?: { title: string; html: string }; urgent?: boolean }
+export interface PreviewMessage { sender: string; title: string; content: string; smsText: string; subject: string; html: string; wTitle?: string; wHtml?: string; b?: { text: string }; m?: { title: string; html: string }; urgent?: boolean }
 
 // the summary line's stand-in: the content as plain text
 const textOf = (h: string) => h.replace(/<figure[\s\S]*?<\/figure>/g, ' ').replace(/<\/(p|li|h[1-6]|td|th)>/g, ' ').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim()
@@ -61,15 +61,16 @@ export function ChannelPreview({ ch, msg, zh }: { ch: PreviewChannel; msg: Previ
       </div>
     )
   }
-  // tWorkspace top banner (2026-12-04): the DS Alert at placement="fixed" (a page-wide bar at the top of tWorkspace),
-  // its button as endContent (xs) and the dismiss X; info, or error when urgent, with the solid Urgent tag
+  // tWorkspace top banner (2026-12-04): the DS Alert at placement="fixed" (a page-wide bar at the top of tWorkspace).
+  // neutral, the DS's variant for system announcements, so no status icon; urgent shows as the solid red Urgent tag.
+  // Its View details button is always there (a link-style xs button, so it doesn't outweigh the text), then the dismiss X.
   if (ch === 'wsbanner') {
-    const b = msg.b || { text: '', btn: '' }
+    const b = msg.b || { text: '' }
     return (
       <div className="mx-auto flex w-full max-w-[720px] flex-col overflow-hidden rounded-lg border border-divider bg-surface shadow-sm">
-        <Alert placement="fixed" variant={msg.urgent ? 'error' : 'info'}
+        <Alert placement="fixed" variant="neutral"
           title={<span className="inline-flex min-w-0 items-center gap-2">{msg.urgent ? <Tag size="sm" color="red" solid className="shrink-0">{T('Urgent', '緊急')}</Tag> : null}<span className="truncate">{b.text || T('Banner text', '橫幅文字')}</span></span>}
-          endContent={<Button size="xs" variant="secondary">{b.btn || T('Button', '按鈕')}</Button>}
+          endContent={<Button size="xs" variant="link">{T('View details', '查看詳情')}</Button>}
           dismissible onDismiss={() => {}} />
         {/* the rest of the tWorkspace page, faded */}
         <div className="flex flex-col gap-2 p-4" aria-hidden>
