@@ -390,8 +390,8 @@ export function PrioText({ p }: { p: 'general' | 'important' | 'urgent' }) {
   const x = PRIO_META[p]
   return (
     <span className="inline-flex items-center gap-1.5">
-      {L(x.en, x.zh)}
       {p !== 'general' ? <span aria-hidden className={cn('size-2 rounded-full', x.fill)} /> : null}
+      {L(x.en, x.zh)}
     </span>
   )
 }
