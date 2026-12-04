@@ -53,8 +53,8 @@ function WsOptions({ s, set }: { s: St; set: (p: Partial<St>) => void }) {
           description="Pinned as a banner at the top of tWorkspace." />
         {s.urgent ? (
           <Checkbox checked={s.modal} onCheckedChange={v => set({ modal: !!v })}
-            label={<span className="font-semibold">Modal</span>}
-            description="Opens in a modal when people open tWorkspace, until they acknowledge it. Urgent only." />
+            label={<span><span className="font-semibold">Modal</span> <span className="text-fg-secondary">(urgent only)</span></span>}
+            description="Opens in a modal when people open tWorkspace, until they acknowledge it." />
         ) : null}
       </div>
     </div>
@@ -110,7 +110,7 @@ function OptionB() {
       {CHS.map(c => {
         const on = s.ch[c.k], id = 'b-' + c.k, opts = c.k === 'workspace' ? <WsOptions s={s} set={set} /> : c.k === 'push' ? <MobileOptions s={s} set={set} /> : null
         return (
-          <div key={c.k} className={cn(on && 'bg-primary-subtle/30')}>
+          <div key={c.k}>
             <label htmlFor={id} className="flex cursor-pointer items-start gap-3 px-3 py-3 hover:bg-neutral-hover/50">
               <Checkbox id={id} checked={on} onCheckedChange={() => toggle(c.k)} aria-label={c.name} className="mt-0.5" />
               <IconBox icon={c.icon} tone={on ? 'info' : 'neutral'} />
