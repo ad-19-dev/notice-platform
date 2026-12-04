@@ -105,8 +105,8 @@ function OptionA() {
 function OptionB() {
   const { s, set, toggle } = useSt()
   return (
-    // no outer frame (2026-12-04): the rows are split by dividers only
-    <div className="flex flex-col divide-y divide-divider border-y border-divider">
+    // no frame and no dividers (2026-12-04): the rows are just spaced apart
+    <div className="flex flex-col gap-1">
       {CHS.map(c => {
         const on = s.ch[c.k], id = 'b-' + c.k, opts = c.k === 'workspace' ? <WsOptions s={s} set={set} /> : c.k === 'push' ? <MobileOptions s={s} set={set} /> : null
         return (
