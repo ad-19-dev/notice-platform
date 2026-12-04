@@ -1,6 +1,7 @@
 // App chrome: tWorkspace global header, MNP sidebar, and the per-page local header.
 // Layout follows the DS AppShell "primary-sidebar" pattern (full-height sidebar + page header, no global top bar).
 import * as React from 'react'
+import { WS_ADD } from '../lib/variant'
 import { createPortal } from 'react-dom'
 import {
   AccountMenu, AppShell, AppShellAside, Avatar, Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage,
@@ -141,7 +142,7 @@ function MnpSidebar({ onSpace }: { onSpace: (sp: string) => void }) {
 // DS: the title repeats the breadcrumb's last item (text-h3 under an md breadcrumb), bold.
 export function SpaceIntro() {
   const { space, page, lang } = useApp(), team = teamById(space), setTabs = React.useContext(TabsSlot)
-  const tabs: [Page, string][] = [['send', L('Send messages', '發送訊息')], ['groups', L('Audience groups', '收件群組')], ['templates', L('Templates', '模板')]]
+  const tabs: [Page, string][] = [['send', L('Send messages', '發送訊息')], ['groups', (WS_ADD ? L('Recipient list', '收件人清單') : L('Audience groups', '收件群組'))], ['templates', L('Templates', '模板')]]
   // the tabs live in the page header, under the breadcrumb and the New message button
   React.useEffect(() => {
     setTabs?.(

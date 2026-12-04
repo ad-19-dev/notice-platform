@@ -1,5 +1,6 @@
 // Audience groups: reusable receiver lists. Each belongs to one sending space; everyone in the space can use and edit it.
 import * as React from 'react'
+import { WS_ADD } from '../../lib/variant'
 import {
   Button, DataTable, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, Empty,
   Input, Pagination, PersonDisplay, Tag, Textarea,
@@ -69,7 +70,7 @@ function makeCtl(get: () => GS, set: (p: Partial<GS> | ((s: GS) => Partial<GS>))
       const g = getApp().groups.find(x => x.id === id)
       setApp(s => ({ groups: s.groups.filter(x => x.id !== id) }))
       set({ cf: null, view: 'list', ed: null })
-      flash(L('Group deleted', '已刪除群組'), 'ok')
+      flash((WS_ADD ? L('Recipient list deleted', '已刪除收件人清單') : L('Group deleted', '已刪除群組')), 'ok')
       scrollTop()
     },
     backFromEd() {
@@ -100,7 +101,7 @@ function makeCtl(get: () => GS, set: (p: Partial<GS> | ((s: GS) => Partial<GS>))
     saveGroup() {
       const s = get(), ed = s.ed!, name = ed.name.trim(), groups = getApp().groups
       const dupName = groups.some(g => g.id !== ed.id && groupInSpace(g) && g.name.toLowerCase() === name.toLowerCase())
-      if (!name || name.length > 50 || ed.desc.length > 200 || dupName) { m.setEd({ tried: true }, true); flash(L('Check the group name', '請檢查群組名稱'), 'err'); scrollTop(); return }
+      if (!name || name.length > 50 || ed.desc.length > 200 || dupName) { m.setEd({ tried: true }, true); flash((WS_ADD ? L('Check the list name', '請檢查清單名稱') : L('Check the group name', '請檢查群組名稱')), 'err'); scrollTop(); return }
       if (!ed.aud.length) { m.setEd({ tried: true }, true); flash(L('Add at least one member', '請加入至少一位成員'), 'err'); return }
       const mine = ed.collabs.find(c => c.pid === ME)
       const patch = { team: ed.team, name, desc: ed.desc.trim(), count: membersFor({ aud: ed.aud } as Group, groups).length, updated: fmtDT(new Date()), updater: ME, aud: ed.aud.map(t => ({ ...t })), members: undefined, collabs: ed.collabs.map(c => ({ pid: c.pid, role: c.role })), role: mine ? mine.role : ed.role, fresh: Date.now() }
@@ -133,7 +134,7 @@ function GroupList({ m }: { m: GCtl }) {
   const app = useApp(), s = m.s, rows = m.listRows()
   const nAll = app.groups.filter(g => groupInSpace(g)).length
   const cols = React.useMemo(() => [
-    gcol.accessor('name', { header: L('Group', '群組'), meta: { width: 420 }, cell: i => (
+    gcol.accessor('name', { header: (WS_ADD ? L('Recipient list', '收件人清單') : L('Group', '群組')), meta: { width: 420 }, cell: i => (
       <span className="flex min-w-0 flex-col">
         <Trunc text={i.getValue()} className="font-medium text-primary hover:text-primary-hover hover:underline" onClick={() => m.openEd(i.row.original)} />
         <Trunc text={i.row.original.desc || L('No description', '沒有說明')} className="text-caption text-fg-secondary" />
@@ -149,13 +150,13 @@ function GroupList({ m }: { m: GCtl }) {
     <div className="flex h-full flex-col gap-[var(--layout-space-loose)] p-[var(--layout-space-loose)]">
       <SpaceIntro />
       <div className="flex flex-wrap items-center gap-2">
-        <div className="min-w-60 max-w-sm flex-1"><Input startIcon={Search} type="search" placeholder={L('Search groups', '搜尋群組')} aria-label={L('Search groups', '搜尋群組')} value={s.q} onChange={e => m.set({ q: e.target.value })} /></div>
+        <div className="min-w-60 max-w-sm flex-1"><Input startIcon={Search} type="search" placeholder={(WS_ADD ? L('Search recipient lists', '搜尋收件人清單') : L('Search groups', '搜尋群組'))} aria-label={(WS_ADD ? L('Search recipient lists', '搜尋收件人清單') : L('Search groups', '搜尋群組'))} value={s.q} onChange={e => m.set({ q: e.target.value })} /></div>
       </div>
       {/* every cell centred vertically (2026-11-23): rows keep their height for two lines; no frozen column */}
       <div className="tbl-vcenter contents">
         <DataTable tableOptions={NO_HIDE} columns={cols as any} data={rows} bordered height="100%" autoRowHeight getRowId={g => g.id}
           rowActions={(g: Group) => <GroupMenu m={m} g={g} />}
-          emptyState={<Empty icon={BookUser} title={L('No matching groups', '找不到符合的群組')} description={L('Try another search.', '換個關鍵字試試。')} action={<Button onClick={() => m.set({ q: '' })}>{L('Show all', '顯示全部')}</Button>} />} />
+          emptyState={<Empty icon={BookUser} title={(WS_ADD ? L('No matching recipient lists', '找不到符合的收件人清單') : L('No matching groups', '找不到符合的群組'))} description={L('Try another search.', '換個關鍵字試試。')} action={<Button onClick={() => m.set({ q: '' })}>{L('Show all', '顯示全部')}</Button>} />} />
       </div>
       <span className="text-body text-fg-secondary">{rows.length === nAll ? P(nAll, 'group', '個群組') : L(rows.length + ' of ' + nAll, rows.length + ' / ' + nAll + ' 個群組')}</span>
     </div>
@@ -180,8 +181,8 @@ function GroupEditor({ m }: { m: GCtl }) {
             <FormField id="g-name" label={L('Name', '名稱')} required count={ed.name.length + ' / 50'} over={ed.name.length > 50} error={nameErr}>
               <Input id="g-name" disabled={isViewer} value={ed.name} error={!!nameErr} onChange={e => m.setEd({ name: e.target.value })} placeholder={L('e.g. Fab 18 drill wardens', '例如：F18 演習引導員')} />
             </FormField>
-            <FormField id="g-desc" label={L('Description', '說明')} count={ed.desc.length + ' / 200'} over={ed.desc.length > 200} hint={L('Helps others in this project pick the right group.', '幫助專案裡的其他人選對群組。')}>
-              <Textarea id="g-desc" rows={2} disabled={isViewer} value={ed.desc} onChange={e => m.setEd({ desc: e.target.value })} placeholder={L('What this group is for', '這個群組的用途')} />
+            <FormField id="g-desc" label={L('Description', '說明')} count={ed.desc.length + ' / 200'} over={ed.desc.length > 200} hint={(WS_ADD ? L('Helps others in this project pick the right list.', '幫助專案裡的其他人選對清單。') : L('Helps others in this project pick the right group.', '幫助專案裡的其他人選對群組。'))}>
+              <Textarea id="g-desc" rows={2} disabled={isViewer} value={ed.desc} onChange={e => m.setEd({ desc: e.target.value })} placeholder={(WS_ADD ? L('What this list is for', '這份清單的用途') : L('What this group is for', '這個群組的用途'))} />
             </FormField>
           </div>
         </Section>
@@ -205,7 +206,7 @@ function GroupEditor({ m }: { m: GCtl }) {
       {canEdit ? (
         <div className="sticky bottom-0 z-10 border-t border-divider bg-surface">
           <div className="mx-auto flex w-full max-w-[1120px] flex-wrap items-center gap-2 px-[var(--layout-space-loose)] py-[var(--layout-space-tight)]">
-            {!ed.isNew ? <Button variant="text" danger startIcon={Trash2} onClick={() => m.askDelete(ed.id!)}>{L('Delete group', '刪除群組')}</Button> : null}
+            {!ed.isNew ? <Button variant="text" danger startIcon={Trash2} onClick={() => m.askDelete(ed.id!)}>{(WS_ADD ? L('Delete recipient list', '刪除收件人清單') : L('Delete group', '刪除群組'))}</Button> : null}
             <div className="ml-auto flex gap-2">
               <Button variant="text" onClick={() => m.backFromEd()}>{L('Cancel', '取消')}</Button>
               <Button variant="primary" startIcon={Check} onClick={() => m.saveGroup()}>{ed.isNew ? L('Create group', '建立群組') : L('Save', '儲存')}</Button>
@@ -227,7 +228,7 @@ export function GroupsPage() {
     <>
       {s.view === 'edit' && s.ed ? <GroupEditor m={m} /> : (
         <>
-          <PageHeader crumbs={[{ label: spaceName(space) }]} actions={<><Button variant="primary" startIcon={Plus} onClick={() => m.openEd(null)}>{L('New group', '新增群組')}</Button><SpaceSettings /></>} />
+          <PageHeader crumbs={[{ label: spaceName(space) }]} actions={<><Button variant="primary" startIcon={Plus} onClick={() => m.openEd(null)}>{(WS_ADD ? L('New recipient list', '新增收件人清單') : L('New group', '新增群組'))}</Button><SpaceSettings /></>} />
           <GroupList m={m} />
         </>
       )}

@@ -1,5 +1,6 @@
 // Send flow dialogs: batch import, SMS numbers, save group, save template, template picker, unreachable receivers
 import * as React from 'react'
+import { WS_ADD } from '../../lib/variant'
 import {
   Button, Checkbox, Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, FileUpload,
   Input, RadioGroup, RadioGroupItem, Tag, Textarea, cn,
@@ -91,15 +92,15 @@ export function SaveGroupDialog({ m }: { m: SendCtl }) {
     const hasSets = s.c.receivers.some(t => t.type === 'group' || t.type === 'org'), ext = s.c.receivers.some(t => t.type === 'ext')
     sub = L('Saves ' + P(recvFlat(s.c, app.groups).people.length, 'person', '', 'people') + ' for reuse.', '把 ' + recvFlat(s.c, app.groups).people.length + ' 人存成群組，之後可重複使用。') + (ext ? L(' External addresses aren’t saved.', '外部收件人不會存入。') : '')
     body = <>
-      <FormField id="sg-name" label={L('Group name', '群組名稱')} required count={sg.name.length + ' / 50'} over={sg.name.length > 50} error={err}>
+      <FormField id="sg-name" label={(WS_ADD ? L('List name', '清單名稱') : L('Group name', '群組名稱'))} required count={sg.name.length + ' / 50'} over={sg.name.length > 50} error={err}>
         <Input id="sg-name" autoFocus value={sg.name} error={!!err} onChange={ev => m.set({ sg: { ...m.s.sg!, name: ev.target.value } })} placeholder={L('e.g. Fab 18 drill wardens', '例如：F18 演習引導員')} />
       </FormField>
       <FormField id="sg-desc" label={L('Description', '說明')} count={sg.desc.length + ' / 200'} over={sg.desc.length > 200}>
-        <Textarea id="sg-desc" rows={3} value={sg.desc} onChange={ev => m.set({ sg: { ...m.s.sg!, desc: ev.target.value } })} placeholder={L('What this group is for', '這個群組的用途')} />
+        <Textarea id="sg-desc" rows={3} value={sg.desc} onChange={ev => m.set({ sg: { ...m.s.sg!, desc: ev.target.value } })} placeholder={(WS_ADD ? L('What this list is for', '這份清單的用途') : L('What this group is for', '這個群組的用途'))} />
       </FormField>
     </>
   }
-  return <Shell open={!!sg} onClose={close} title={L('Save as group', '存成群組')} sub={sub} foot={<><Button variant="tertiary" onClick={close}>{L('Cancel', '取消')}</Button><Button variant="primary" onClick={() => m.saveGroup()}>{L('Save', '儲存')}</Button></>}>{body}</Shell>
+  return <Shell open={!!sg} onClose={close} title={(WS_ADD ? L('Save as recipient list', '存成收件人清單') : L('Save as group', '存成群組'))} sub={sub} foot={<><Button variant="tertiary" onClick={close}>{L('Cancel', '取消')}</Button><Button variant="primary" onClick={() => m.saveGroup()}>{L('Save', '儲存')}</Button></>}>{body}</Shell>
 }
 
 // ---------- save message as template ----------

@@ -351,7 +351,7 @@ export function FormatBlock({ title, desc, icon: I, uses, children }: { title: s
 // General is neutral, Important amber, Urgent red: on the priority picker, the tags in previews and details, the
 // banner's colour and the placement thumbnails
 export const PRIO_META: Record<'general' | 'important' | 'urgent', { en: string; zh: string; tag: 'neutral' | 'amber' | 'red'; fill: string }> = {
-  general: { en: 'General', zh: '一般', tag: 'neutral', fill: 'bg-[var(--color-neutral-6,#9ca3af)]' },
+  general: { en: 'General', zh: '一般', tag: 'neutral', fill: 'bg-info' },   // blue, like General's banner and in-app notice (2026-12-04)
   important: { en: 'Important', zh: '重要', tag: 'amber', fill: 'bg-warning' },
   urgent: { en: 'Urgent', zh: '緊急', tag: 'red', fill: 'bg-error' },
 }
@@ -385,12 +385,12 @@ export function PlaceThumb({ kind, p }: { kind: 'app' | 'banner' | 'modal'; p: '
     </span>
   )
 }
-// a priority as plain text with a coloured dot after it for Important and Urgent (2026-12-04: the picker and details)
+// a priority as plain text with a coloured dot before it: blue, amber, red (2026-12-04: the picker and details)
 export function PrioText({ p }: { p: 'general' | 'important' | 'urgent' }) {
   const x = PRIO_META[p]
   return (
     <span className="inline-flex items-center gap-1.5">
-      {p !== 'general' ? <span aria-hidden className={cn('size-2 rounded-full', x.fill)} /> : null}
+      <span aria-hidden className={cn('size-2 rounded-full', x.fill)} />
       {L(x.en, x.zh)}
     </span>
   )

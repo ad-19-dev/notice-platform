@@ -1,4 +1,5 @@
 // Send flow state and rules: receivers, reach per channel, approvals and validation.
+import { WS_ADD } from './variant'
 import { type WsPrio, tplHasWs,
   CAP, CH_ORDER, ICSD, LIM, ORGS, PMAP, SUPERVISOR, addMin, flatten, fromIso, fmtN, htmlToText, isExtPhone, joinList, plural,
   smsMax, smsWide, tplHasEmail, tplHasNotif, type Channel, type Group, type Person, type Tag, type Template,
@@ -287,7 +288,7 @@ export function notCovered(c: Compose, groups: Group[], k: CoverCh): NotCovered[
   const extType = (v: string) => v.indexOf('@') < 0 ? L('Phone', '電話') : L('Email', 'Email')
   c.receivers.forEach(t => {
     if (t.type === 'ext') { add('x:' + t.email, { tag: extType(t.email!) }); return }
-    const from: CoverSrc = t.type === 'person' ? { tag: L('Person', '人員') } : t.type === 'org' ? { name: t.id!, tag: L('Org', '組織') } : { name: (groups.find(g => g.id === t.id) || { name: t.id! }).name, tag: L('Group', '群組') }
+    const from: CoverSrc = t.type === 'person' ? { tag: L('Person', '人員') } : t.type === 'org' ? { name: t.id!, tag: L('Org', '組織') } : { name: (groups.find(g => g.id === t.id) || { name: t.id! }).name, tag: (WS_ADD ? L('Recipient list', '收件人清單') : L('Group', '群組')) }
     flatten([t], groups).forEach(({ pid }) => {
       const p = PMAP[pid]; if (!p) return
       if (p.extKind) { add('x:' + p.value, from); return }

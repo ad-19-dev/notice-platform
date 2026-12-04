@@ -1,4 +1,5 @@
 // Messages page controller: list, row actions, the 3-step send flow and its dialogs.
+import { WS_ADD } from '../../lib/variant'
 import {
   BLOCKED, CAP, CH_ORDER, DOMAIN, LIM, ME, PMAP, SUPERVISOR, addMin, audToTags, cleanHtml, failList, flatten, tplDesk, membersFor, fmtDT, fromIso, htmlToText,
   joinList, matchAs, smsMax, pad, parseDT, parseListAs, plural, rowChs, splitTokens, tagsToAud, textToHtml, toIso, tplHasEmail,
@@ -476,7 +477,7 @@ export function makeSendCtl(get: () => SendState, set: (p: Partial<SendState> | 
       const g = { id: 'gs' + (++seq), team: s.c.team, name, desc: sg.desc.trim(), count, updated: fmtDT(new Date()), creator: ME, role: 'Owner' as const, aud, collabs: [{ pid: ME, role: 'Owner' }], fresh: Date.now() }
       setApp({ groups: [g as Group].concat(groups) })
       set({ sg: null })
-      flash(L('Group saved', '已存成群組'), 'ok')
+      flash((WS_ADD ? L('Recipient list saved', '已存成收件人清單') : L('Group saved', '已存成群組')), 'ok')
     },
     askRemoveAll() {
       set({ cf: { title: L('Remove all audiences?', '移除所有收件人？'), text: L('Channels and text stay the same.', '通道和內容不受影響。'), icon: Trash2, tone: 'warn', cancel: L('Cancel', '取消'), ok: L('Remove all', '全部移除'), danger: true, run: () => { m.setC({ receivers: [], pick: {} }); set({ cf: null }) } } })

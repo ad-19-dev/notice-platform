@@ -8,6 +8,7 @@
 //   send time: Scheduled, Scheduled expired, Error (what Reschedule allowed)
 // Once anything is changed the footer swaps its actions for Discard changes / Save changes; closing with unsaved
 // changes asks first. Otherwise the footer holds Cancel sending (left), Duplicate to new message and Send now (right).
+import { WS_ADD } from '../../lib/variant'
 import * as React from 'react'
 import {
   Button, DatePicker, DescriptionItem, DescriptionList, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader,
@@ -425,7 +426,7 @@ export function AudTable({ tags, onRemove, phones }: { tags: RTag[]; onRemove?: 
   const app = useApp()
   const [mem, setMem] = React.useState<MemberSet | null>(null)
   const rows: ARow[] = tags.map(t => {
-    if (t.type === 'group') { const g = app.groups.find(x => x.id === t.id); return { t, label: g ? g.name : t.id!, kind: L('Group', '群組'), ppl: flatten([t], app.groups) } }
+    if (t.type === 'group') { const g = app.groups.find(x => x.id === t.id); return { t, label: g ? g.name : t.id!, kind: (WS_ADD ? L('Recipient list', '收件人清單') : L('Group', '群組')), ppl: flatten([t], app.groups) } }
     if (t.type === 'org') { const o = ORGS.find(x => x.code === t.id); return { t, label: o ? o.code : t.id!, kind: L('Org', '組織'), ppl: flatten([t], app.groups) } }
     if (t.type === 'ext') return { t, label: t.email!, kind: isExtMvpn(t) ? 'MVPN' : isExtPhone(t) ? L('Phone', '電話') : 'Email', ppl: [] }
     return { t, label: t.id!, kind: L('Person', '人員'), ppl: [] }

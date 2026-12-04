@@ -87,7 +87,7 @@ type RRow = { t: RTag; label: string; sub: string; kind: string; cnt: number; ca
 const rcol = createColumnHelper<RRow>()
 
 function recvKind(t: RTag) {
-  return t.type === 'person' ? L('Person', '人員') : t.type === 'org' ? L('Org', '組織') : t.type === 'group' ? L('Group', '群組') : isExtMvpn(t) ? 'MVPN' : isExtPhone(t) ? L('Phone', '電話') : L('Email', 'Email')
+  return t.type === 'person' ? L('Person', '人員') : t.type === 'org' ? L('Org', '組織') : t.type === 'group' ? (WS_ADD ? L('Recipient list', '收件人清單') : L('Group', '群組')) : isExtMvpn(t) ? 'MVPN' : isExtPhone(t) ? L('Phone', '電話') : L('Email', 'Email')
 }
 
 // the phone ticks of one audience row; external contacts don't have them (a phone number gets the SMS itself)
@@ -663,7 +663,7 @@ function FootBar({ m }: { m: SendCtl }) {
         <div className="ml-auto flex flex-wrap gap-2">
           {c.only ? <Button variant="primary" startIcon={Save} onClick={() => m.saveContent()}>{L('Save', '儲存')}</Button> : <>
             {/* this step's own action, secondary, next to the primary one */}
-            {c.step === 1 ? <Button variant="secondary" startIcon={UsersRound} disabled={!c.receivers.length} onClick={() => m.set({ sg: { name: '', desc: '', tried: false } })}>{L('Save as group', '存成群組')}</Button> : null}
+            {c.step === 1 ? <Button variant="secondary" startIcon={UsersRound} disabled={!c.receivers.length} onClick={() => m.set({ sg: { name: '', desc: '', tried: false } })}>{(WS_ADD ? L('Save as recipient list', '存成收件人清單') : L('Save as group', '存成群組'))}</Button> : null}
             {c.step === 2 ? <Button variant="secondary" startIcon={FileText} onClick={() => m.openSaveTpl()}>{L('Save as template', '存成模板')}</Button> : null}
             {c.step === 3 ? <Button variant="secondary" startIcon={FlaskConical} onClick={() => m.sendTest()}>{L('Send me a test', '寄測試給我')}</Button> : null}
             {c.step < 3

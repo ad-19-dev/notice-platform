@@ -64,10 +64,10 @@ export function ChannelPreview({ ch, msg, zh }: { ch: PreviewChannel; msg: Previ
   }
   // tWorkspace global top banner (2026-12-04): the DS Alert at placement="fixed" across the top of every tWorkspace page.
   // No status icon at any priority (the DS Alert's neutral variant), only the priority tag; Important and Urgent take the
-  // warning / error colours. Its View details button is always there (an xs link button), then the dismiss X.
+  // warning / error colours, General the info (blue) one. Its View details button is always there (an xs link button), then the dismiss X.
   if (ch === 'wsbanner' || ch === 'wsapp') {
     const b = msg.b || { text: '' }, p = msg.prio || 'general', app = ch === 'wsapp'
-    const tone = p === 'urgent' ? 'border-[var(--error-text)] bg-error-subtle' : p === 'important' ? 'border-[var(--warning-text)] bg-warning-subtle' : undefined
+    const tone = p === 'urgent' ? 'border-[var(--error-text)] bg-error-subtle' : p === 'important' ? 'border-[var(--warning-text)] bg-warning-subtle' : 'border-[var(--info-text)] bg-info-subtle'
     const alert = (
       <Alert placement={app ? 'inline' : 'fixed'} variant="neutral" className={tone}
         // the DS keeps an Alert's title to one line; the in-app notice text can be longer, so it goes in the description

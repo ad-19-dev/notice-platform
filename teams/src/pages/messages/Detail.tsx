@@ -1,5 +1,6 @@
 // Message details (side panel next to the list) and the list of receivers a message didn't reach (dialog)
 import * as React from 'react'
+import { WS_ADD } from '../../lib/variant'
 import {
   Accordion, AccordionContent, AccordionItem, AccordionTrigger, Button, DataTable, DescriptionItem, DescriptionList, Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter,
   DialogHeader, DialogTitle, DatePicker, FileItem, PersonDisplay, ProgressBar,
@@ -27,7 +28,7 @@ export function RecvTag({ t, groups }: { t: RTag; groups: Group[] }) {
   }
   if (t.type === 'group') {
     const g = groups.find(x => x.id === t.id) || { name: t.id, count: 0 }
-    return <Tip text={L('Audience group · ', '收件群組 · ') + P(g.count, 'audience', '人', 'audiences')}><span tabIndex={0} className="inline-flex rounded-md focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-[var(--ring)]"><Tag size="md" icon={BookUser}>{g.name} · {fmtN(g.count)}</Tag></span></Tip>
+    return <Tip text={(WS_ADD ? L('Recipient list · ', '收件人清單 · ') : L('Audience group · ', '收件群組 · ')) + P(g.count, 'audience', '人', 'audiences')}><span tabIndex={0} className="inline-flex rounded-md focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-[var(--ring)]"><Tag size="md" icon={BookUser}>{g.name} · {fmtN(g.count)}</Tag></span></Tip>
   }
   if (t.type === 'org') {
     const o = ORGS.find(x => x.code === t.id) || { code: t.id, name: '', count: 0 }
@@ -137,7 +138,7 @@ export function AudienceList({ tags, groups, onRemove }: { tags: RTag[]; groups:
             name = g ? g.name : o ? o.code : t.id!; sub = g ? L('Audience group', '收件群組') : o ? o.no : ''
             lead = circle(g ? Users : Building2)
             end = <Button variant="link" size="sm" className="!h-auto !min-w-0 shrink-0 !p-0 tabular-nums" aria-label={L('See the ' + people.length + ' members of ', '查看成員：') + name}
-              onClick={() => setMem({ name, kind: g ? L('Group', '群組') : L('Org', '組織'), people, group: g ? g.id : undefined })}>{P(people.length, 'audience', '人', 'audiences')}</Button>
+              onClick={() => setMem({ name, kind: g ? (WS_ADD ? L('Recipient list', '收件人清單') : L('Group', '群組')) : L('Org', '組織'), people, group: g ? g.id : undefined })}>{P(people.length, 'audience', '人', 'audiences')}</Button>
           } else if (t.type === 'person') {
             const p = PMAP[t.id!]
             lead = p ? <PAvatar p={p} /> : icon(Users); name = p ? p.en + ' ' + p.zh : t.id!; sub = p ? [p.org, p.nt, p.emp].filter(Boolean).join(' · ') : ''

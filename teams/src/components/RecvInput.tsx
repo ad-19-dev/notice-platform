@@ -1,6 +1,7 @@
 // Compound receiver input: pick a type on the left, find or type the receiver on the right.
 // Shared by the send flow (receivers) and the Audience Group editor (members).
 import * as React from 'react'
+import { WS_ADD } from '../lib/variant'
 import { Button, FieldControlGroup, Input, Popover, PopoverAnchor, PopoverContent, Select, cn } from '@qijenchen/design-system'
 import { Building2, ChevronDown, ChevronRight, CircleAlert, Globe, Hash, Mail, Phone, Plus, Search, Smartphone, Users, BookUser } from 'lucide-react'
 import {
@@ -31,12 +32,13 @@ const regionOf = (ri: RiState) => REGIONS.find(x => x.v === (ri.region || 'TW'))
 export type RiItem = { kind: 'person' | 'org' | 'group'; id: string } | { kind: 'ext'; value: string }
 export function riKey(it: RiItem) { return it.kind === 'ext' ? 'e:' + it.value : (it.kind === 'person' ? 'p:' : it.kind === 'org' ? 'o:' : 'g:') + it.id }
 
-const RI_KEYS: RiType[] = ['person', 'org', 'group', 'phone', 'email', 'mvpn']
+// version A (?ch=add, 2026-12-04): Group is "Saved recipients" and first in the type list
+const RI_KEYS: RiType[] = WS_ADD ? ['group', 'person', 'org', 'phone', 'email', 'mvpn'] : ['person', 'org', 'group', 'phone', 'email', 'mvpn']
 function riType(k: RiType) {
   return {
     person: { label: L('Person', '人員'), ph: L('Name, NT account or employee ID', '姓名、NT 帳號或工號') },
     org: { label: L('Org', '組織'), ph: L('Org ID or name', '組織 ID 或名稱') },
-    group: { label: L('Group', '群組'), ph: L('Group name', '群組名稱') },
+    group: { label: WS_ADD ? L('Saved recipients', '已存收件人') : L('Group', '群組'), ph: WS_ADD ? L('Recipient list name', '收件人清單名稱') : L('Group name', '群組名稱') },
     phone: { label: L('Phone', '電話'), ph: L('Mobile number', '手機號碼') },
     email: { label: 'Email', ph: L('Email address, e.g. name@vendor.com', 'Email，例如 name@vendor.com') },
     mvpn: { label: 'MVPN', ph: L('7-digit MVPN', '7 碼 MVPN') },
@@ -161,7 +163,7 @@ export function RecvInput({ id, ri, setRi, groups, excludeGroup, bad, isAdded, o
             onOpenAutoFocus={e => e.preventDefault()}
             onInteractOutside={e => { if (anchor.current && anchor.current.contains(e.target as Node)) e.preventDefault() }}
           >
-            {ri.type === 'group' && !ri.q.trim() ? <div className="px-3 pb-1 pt-2 text-caption font-medium text-fg-secondary">{L('Your groups', '你可用的群組')}</div> : null}
+            {ri.type === 'group' && !ri.q.trim() ? <div className="px-3 pb-1 pt-2 text-caption font-medium text-fg-secondary">{(WS_ADD ? L('Your recipient lists', '你可用的收件人清單') : L('Your groups', '你可用的群組'))}</div> : null}
             {r.opts.map(x => (
               <React.Fragment key={riKey(x.item)}>
                 <div className="flex items-center gap-1">
