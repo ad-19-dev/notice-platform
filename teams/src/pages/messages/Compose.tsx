@@ -210,7 +210,7 @@ function ChRow({ m, k }: { m: SendCtl; k: Channel }) {
     <div>
       <label htmlFor={id} className="flex cursor-pointer items-start gap-3 rounded-md px-3 py-3 hover:bg-neutral-hover/50">
         <Checkbox id={id} checked={on} onCheckedChange={() => m.pickChannel(k)} aria-label={meta.name} className="mt-0.5" />
-        <IconBox icon={meta.icon} tone={on ? 'info' : 'neutral'} />
+        <IconBox icon={meta.icon} tone="neutral" />
         <Two a={meta.name} b={k === 'push' ? <>{L('Push to the ', '推播到公務 iPhone 上的')}<span className="font-medium">{L('"Device Notifications" App', '「Device Notifications」App')}</span>{L(' on company iPhones, with optional SMS fallback.', '，可加 SMS 備援。')}</> : meta.desc} strong className="flex-1 [&>span:first-child]:font-semibold [&>span:last-child]:whitespace-normal" />
       </label>
       {/* its options, indented under its name */}

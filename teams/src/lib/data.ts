@@ -61,7 +61,7 @@ export type WsPrio = 'general' | 'important' | 'urgent'
 // the in-app notice (2026-12-04): which apps on tWorkspace show it (WS_ALL_APPS = all of them) and its own text
 export interface WsApp { apps: string[]; text: string }
 export const WS_ALL_APPS = '__all__'
-export const WS_APPS = ['tKMS', 'tTask', 'tChat', 'tMail', 'tCalendar', 'tDrive', 'eHR']
+export const WS_APPS = ['tKMS', 'tTask', 'tChat', 'tDrive']
 export interface WsBanner { text: string }
 // the modal's content is short formatted text (lists and links); its Acknowledge button is always there, not written
 export interface WsModal { title: string; html: string }
@@ -673,7 +673,7 @@ if (WS_ADD || WS_REPLACE) {
         b: { text: 'Core network maintenance on Sat 12/13, 22:00–02:00' } } : null },
     { id: 'm203', sender: 'ICSD', tpl: null, title: 'Update your VPN client by Mon 12/15', content: 'A new VPN client is required from Mon, Dec 15. Install it from the Software Center; the old client stops connecting after that day.', channels: WS ? [wk] : ['push'], sms: false, status: 'sent', created: '2026/12/01 09:30', sched: null, total: 640, ok: 612, creator: 'p14', team: 'tm6', aud: [['o', 'PENG'], ['o', 'PDEV'], ['o', 'ITIS'], ['o', 'PUX']],
       ws: WS ? { title: 'Update your VPN client by Mon 12/15', html: '<p>A new VPN client is required from <b>Mon, Dec 15</b>.</p><ol><li>Open the Software Center.</li><li>Install “VPN Client 6.2”.</li><li>Restart your computer.</li></ol><p>The old client stops connecting after that day.</p>', prio: 'important', app: true,
-        a: { apps: ['tKMS', 'tMail'], text: 'Update your VPN client by Mon 12/15.' } } : null },
+        a: { apps: ['tKMS', 'tTask'], text: 'Update your VPN client by Mon 12/15.' } } : null },
     { id: 'm204', sender: 'ICSD', tpl: null, title: 'New printer driver for Building B', content: 'Printers in Building B moved to a new print server. If printing fails, reinstall the driver from the Software Center.', channels: WS ? [wk] : ['email'], sms: false, status: 'sent', created: '2026/11/27 14:00', sched: null, total: 230, ok: 230, creator: 'p21', team: 'tm6', aud: [['o', 'ITIS'], ['o', 'PUX']],
       email: WS ? undefined : mail('New printer driver for Building B', 'Printers in Building B moved to a new print server. If printing fails, reinstall the driver from the Software Center.'),
       ws: WS ? { title: 'New printer driver for Building B', html: html('Printers in Building B moved to a new print server. If printing fails, reinstall the driver from the Software Center.'), prio: 'general' } : null },
