@@ -10,8 +10,8 @@ import { Notes, Section, SpecTable } from '../parts'
 import { IconBox, Two } from '../../components/ui'
 
 type Ch = 'workspace' | 'push' | 'desktop' | 'email'
-interface St { ch: Record<Ch, boolean>; sms: boolean; urgent: boolean; app: boolean; banner: boolean; modal: boolean }
-const START: St = { ch: { workspace: true, push: true, desktop: false, email: false }, sms: false, urgent: false, app: false, banner: false, modal: false }
+interface St { ch: Record<Ch, boolean>; sms: boolean; smsUrgent: boolean; urgent: boolean; app: boolean; banner: boolean; modal: boolean }
+const START: St = { ch: { workspace: true, push: true, desktop: false, email: false }, sms: false, smsUrgent: false, urgent: false, app: false, banner: false, modal: false }
 
 const CHS: { k: Ch; name: string; desc: React.ReactNode; icon: LucideIcon }[] = [
   { k: 'workspace', name: 'tWorkspace announcement', desc: 'Post a notice on tWorkspace.', icon: Megaphone },
@@ -64,11 +64,17 @@ function MobileOptions({ s, set }: { s: St; set: (p: Partial<St>) => void }) {
   return (
     <div className="flex flex-col gap-3">
       <span className="text-body font-semibold">Delivery method</span>
-      <RadioGroup value={s.sms ? 'sms' : 'pns'} onValueChange={v => set({ sms: v === 'sms' })} aria-label="Mobile notifications delivery method" className="flex flex-col gap-3">
+      <RadioGroup value={s.sms ? 'sms' : 'pns'} onValueChange={v => set({ sms: v === 'sms', ...(v === 'sms' ? {} : { smsUrgent: false }) })} aria-label="Mobile notifications delivery method" className="flex flex-col gap-3">
         <RadioGroupItem value="pns" label={<span className="font-semibold">PNS only</span>} description="Send a push notification via PNS only. No SMS if the device is unreachable." />
         <RadioGroupItem value="sms" label={<span className="inline-flex items-center gap-2"><span className="font-semibold">PNS + SMS fallback</span><Tag size="sm" color="amber">Need ICSD approval</Tag></span>}
-          description="PNS is prioritized, with SMS as a backup if the device is unreachable via PNS." />
+          description="PNS is prioritized, with SMS as a backup if the device is unreachable via PNS. (Requires ICSD approval upon submission — takes 3 working days.)" />
       </RadioGroup>
+      {/* as in the prototype: urgent send belongs to SMS fallback, one indented checkbox under the second option */}
+      {s.sms ? (
+        <div className="ml-7">
+          <Checkbox checked={s.smsUrgent} onCheckedChange={v => set({ smsUrgent: !!v })} label="It’s urgent: send without waiting for SMS approval" />
+        </div>
+      ) : null}
     </div>
   )
 }
