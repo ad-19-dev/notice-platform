@@ -27,7 +27,8 @@ export const CH_CARDS: Channel[] = WS_ADD ? ['workspace', 'push', 'desktop', 'em
 // characters, or 267 as soon as there is any full-width character (see smsMax).
 // wTitle: tNotice's title (study, 2026-11-24)
 // wb*: tWorkspace top banner's text (its View details button is always there); wm*: tWorkspace modal's title and content (its text, with lists and links; 2026-12-04)
-export const LIM = { wTitle: 100, wbText: 80, wmTitle: 60, wmContent: 300, sender: 26, title: 30, push: 750, desktop: 70, dTitle: 20, sms: 534, smsWide: 267, subject: 70, body: 5000, mail: 100 * 1024, files: 5, bytes: 10 * 1024 * 1024, name: 50 }
+// waText: the in-app notice's text (2026-12-04)
+export const LIM = { wTitle: 100, waText: 80, wbText: 80, wmTitle: 60, wmContent: 300, sender: 26, title: 30, push: 750, desktop: 70, dTitle: 20, sms: 534, smsWide: 267, subject: 70, body: 5000, mail: 100 * 1024, files: 5, bytes: 10 * 1024 * 1024, name: 50 }
 // SMS length: any full-width character makes the whole SMS full-width: CJK (Chinese, Japanese, Korean), CJK and
 // full-width punctuation (，。「」…), full-width letters and digits. Half-width punctuation such as – ’ … doesn't count.
 export const smsWide = (t: string) => /[\u1100-\u115F\u2E80-\u303F\u3040-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFE30-\uFE4F\uFF00-\uFF60\uFFE0-\uFFE6]/.test(t)
@@ -57,6 +58,10 @@ export interface EmailBody { mode: 'same' | 'own'; subject?: string; html?: stri
 // the banner's View details button is always there, not written (2026-12-04)
 // a tWorkspace announcement's priority (2026-12-04): General (neutral), Important (amber), Urgent (red)
 export type WsPrio = 'general' | 'important' | 'urgent'
+// the in-app notice (2026-12-04): which apps on tWorkspace show it (WS_ALL_APPS = all of them) and its own text
+export interface WsApp { apps: string[]; text: string }
+export const WS_ALL_APPS = '__all__'
+export const WS_APPS = ['tKMS', 'tTask', 'tChat', 'tMail', 'tCalendar', 'tDrive', 'eHR']
 export interface WsBanner { text: string }
 // the modal's content is short formatted text (lists and links); its Acknowledge button is always there, not written
 export interface WsModal { title: string; html: string }
@@ -65,7 +70,7 @@ export interface Template {
   // Desktop notifications' own text (2026-11-23, the editor matches New message step 2); not set = the Mobile notifications text
   dSender?: string; dTitle?: string; dContent?: string
   // tWorkspace announcement's own title and formatted content (study, 2026-12-03)
-  ws?: { title: string; html: string; b?: WsBanner; m?: WsModal } | null
+  ws?: { title: string; html: string; a?: WsApp; b?: WsBanner; m?: WsModal } | null
   email: EmailBody; shared: [string, string][]; updated: string; owner: string; fresh?: number
   updater?: string   // who changed it last (2026-11-23); the owner when not set
   // the team it belongs to; null means the owner's personal space
@@ -81,7 +86,7 @@ export interface Row {
   desk?: { sender: string; title: string; content: string } | null
   // tNotice's own text (study, 2026-11-24); modal / banner: also shown as a modal or top banner in tWorkspace (2026-12-03)
   // prio: general / important / urgent (2026-12-04); app: also an in-app notice inside the apps on tWorkspace
-  ws?: { title: string; html: string; modal?: boolean; banner?: boolean; app?: boolean; prio?: WsPrio; b?: WsBanner; m?: WsModal } | null
+  ws?: { title: string; html: string; modal?: boolean; banner?: boolean; app?: boolean; prio?: WsPrio; a?: WsApp; b?: WsBanner; m?: WsModal } | null
   channels: Channel[]; sms: boolean; status: Status; created: string; sched: string | null
   total: number; ok: number; creator: string; aud: [string, string][]; email?: EmailBody | null
   // who last changed it (edited, resent, sent for approval again, canceled); the creator until someone does (2026-11-19)
@@ -463,6 +468,8 @@ export const ROWS0 = buildRows()
 export interface Team { id: string; name: string; desc: string; created: string; members: { pid: string }[] }
 const TM = (pids: string): Team['members'] => pids.split(' ').map(pid => ({ pid }))
 export const TEAMS: Team[] = [
+  // ICSD_Notice (2026-12-04): IT infrastructure and equipment notices; first in the sidebar
+  { id: 'tm6', name: 'ICSD_Notice', desc: 'Notices about IT infrastructure, systems and equipment.', created: '2026/01/15', members: TM('p14 p11 p01 p21') },
   { id: 'tm4', name: 'UX Team', desc: 'Research recruiting and design system updates.', created: '2026/06/30', members: TM('p09 p01 p05 p18') },
   { id: 'tm1', name: 'Platform Ops', desc: 'tWorkspace operations: maintenance windows, incidents and release notes.', created: '2026/03/02', members: TM('p01 p22 p02 p10 p08 p17') },
   { id: 'tm2', name: 'Fab 18 Communications', desc: 'Facility and shift notices for Fab 18.', created: '2026/05/18', members: TM('p12 p20 p24 p04 p16 p01') },
@@ -491,8 +498,8 @@ if (WS_ADD || WS_REPLACE) TEMPLATES.push({ id: 't13', name: 'Team event announce
 // tWorkspace announcement templates in the fourth-channel version (2026-12-03, copy from the PM's Outlook Mobile App
 // outage notice), Chinese and English, in UX Team; their only channel is tWorkspace announcement
 if (WS_ADD) TEMPLATES.push(
-  { id: 't14', name: 'Service outage notice (中文)', sender: '', title: '', content: '', sms: '', email: { mode: 'same' }, ws: { title: 'Outlook Mobile App 異常公告', html: '<p>Outlook Mobile App 服務目前處於異常狀況。部分同仁可能會無法使用，請暫時改用 tMail 2.0 或電腦操作。修復期間，若有任何其他問題，請聯絡 <a href="https://tworkspace/gsc">GSC</a> 協助，謝謝！</p><figure><img src="' + IMG_OUTAGE + '" alt="服務維修中示意圖" /></figure><p><b>原因</b></p><p>微軟後端服務異常，導致部分同仁 Outlook Mobile App 無法使用。</p><p><b>影響地區與使用者</b></p><p>全球 Outlook Mobile App 使用者。</p><p><b>協助</b></p><p>如有其它問題請聯繫 IT Helpdesk（<a href="https://tworkspace/gsc">GSC</a>）。</p>', b: { text: 'Outlook Mobile App 異常公告' }, m: { title: 'Outlook Mobile App 異常公告', html: '<p>Outlook Mobile App 服務目前處於異常狀況。部分同仁可能會無法使用，請暫時改用 tMail 2.0 或電腦操作。</p><p><a href="https://tworkspace/tnotice/outlook-mobile">查看完整公告</a></p>' } }, shared: [], updated: '2026/12/03 16:05', owner: 'p01' },
-  { id: 't15', name: 'Service outage notice (English)', sender: '', title: '', content: '', sms: '', email: { mode: 'same' }, ws: { title: 'Outlook Mobile App Anomaly Notification', html: '<p>The Outlook Mobile App service is currently experiencing an outage. Some colleagues may temporarily be unable to use the app. Please switch to tMail 2.0 or use Outlook Desktop. During this maintenance period, if you have any other questions, please contact <a href="https://tworkspace/gsc">GSC</a> for assistance. Thank you!</p><figure><img src="' + IMG_OUTAGE + '" alt="Service under maintenance illustration" /></figure><p><b>Cause</b></p><p>An issue with Microsoft’s backend services has caused the Outlook Mobile App to be unavailable for some colleagues.</p><p><b>Impacted Regions and Users</b></p><p>Global Outlook Mobile App users.</p><p><b>Assistance</b></p><p>If you have any other issues, please contact the IT Helpdesk at <a href="https://tworkspace/gsc">GSC</a>.</p>', b: { text: 'Outlook Mobile App Anomaly Notification' }, m: { title: 'Outlook Mobile App Anomaly Notification', html: '<p>The Outlook Mobile App service is currently experiencing an outage. Some colleagues may temporarily be unable to use the app. Please switch to tMail 2.0 or use Outlook Desktop.</p><p><a href="https://tworkspace/tnotice/outlook-mobile">View full notice</a></p>' } }, shared: [], updated: '2026/12/03 16:05', owner: 'p01' },
+  { id: 't14', name: 'Service outage notice (中文)', sender: '', title: '', content: '', sms: '', email: { mode: 'same' }, ws: { title: 'Outlook Mobile App 異常公告', html: '<p>Outlook Mobile App 服務目前處於異常狀況。部分同仁可能會無法使用，請暫時改用 tMail 2.0 或電腦操作。修復期間，若有任何其他問題，請聯絡 <a href="https://tworkspace/gsc">GSC</a> 協助，謝謝！</p><figure><img src="' + IMG_OUTAGE + '" alt="服務維修中示意圖" /></figure><p><b>原因</b></p><p>微軟後端服務異常，導致部分同仁 Outlook Mobile App 無法使用。</p><p><b>影響地區與使用者</b></p><p>全球 Outlook Mobile App 使用者。</p><p><b>協助</b></p><p>如有其它問題請聯繫 IT Helpdesk（<a href="https://tworkspace/gsc">GSC</a>）。</p>', a: { apps: ['__all__'], text: 'Outlook Mobile App 目前異常，請改用 tMail 2.0 或電腦操作。' }, b: { text: 'Outlook Mobile App 異常公告' }, m: { title: 'Outlook Mobile App 異常公告', html: '<p>Outlook Mobile App 服務目前處於異常狀況。部分同仁可能會無法使用，請暫時改用 tMail 2.0 或電腦操作。</p><p><a href="https://tworkspace/tnotice/outlook-mobile">查看完整公告</a></p>' } }, shared: [], updated: '2026/12/03 16:05', owner: 'p01' },
+  { id: 't15', name: 'Service outage notice (English)', sender: '', title: '', content: '', sms: '', email: { mode: 'same' }, ws: { title: 'Outlook Mobile App Anomaly Notification', html: '<p>The Outlook Mobile App service is currently experiencing an outage. Some colleagues may temporarily be unable to use the app. Please switch to tMail 2.0 or use Outlook Desktop. During this maintenance period, if you have any other questions, please contact <a href="https://tworkspace/gsc">GSC</a> for assistance. Thank you!</p><figure><img src="' + IMG_OUTAGE + '" alt="Service under maintenance illustration" /></figure><p><b>Cause</b></p><p>An issue with Microsoft’s backend services has caused the Outlook Mobile App to be unavailable for some colleagues.</p><p><b>Impacted Regions and Users</b></p><p>Global Outlook Mobile App users.</p><p><b>Assistance</b></p><p>If you have any other issues, please contact the IT Helpdesk at <a href="https://tworkspace/gsc">GSC</a>.</p>', a: { apps: ['__all__'], text: 'Outlook Mobile App is down. Please use tMail 2.0 or Outlook Desktop.' }, b: { text: 'Outlook Mobile App Anomaly Notification' }, m: { title: 'Outlook Mobile App Anomaly Notification', html: '<p>The Outlook Mobile App service is currently experiencing an outage. Some colleagues may temporarily be unable to use the app. Please switch to tMail 2.0 or use Outlook Desktop.</p><p><a href="https://tworkspace/tnotice/outlook-mobile">View full notice</a></p>' } }, shared: [], updated: '2026/12/03 16:05', owner: 'p01' },
 )
 const TPL_TEAM: Record<string, string> = { t1: 'tm2', t3: 'tm2', t2: 'tm3', t4: 'tm1', t8: 'tm1', t9: 'tm1', t5: 'tm5', t12: 'tm4', t13: 'tm4', t14: 'tm4', t15: 'tm4' }
 TEMPLATES.forEach(t => { t.team = TPL_TEAM[t.id] || null })
@@ -632,6 +639,35 @@ if (WS_ADD || WS_REPLACE) {
       ws: { title: 'Design review topics due Thu', html: '<p>Please send your topics for next week’s design review by <b>Thu, Nov 27</b>.</p><p><b>How to add a topic</b></p><ol><li>Open the <a href="https://tworkspace/ux/review-board">review board</a>.</li><li>Add a card with a link to your file.</li><li>Write <i>one line</i> on what feedback you need.</li></ol><p><b>Agenda</b></p><table><thead><tr><th>Time</th><th>Topic</th><th>Owner</th></tr></thead><tbody><tr><td>14:00</td><td>tNotice inbox</td><td>Grace</td></tr><tr><td>14:30</td><td>Batch import tags</td><td>Kevin</td></tr><tr><td>15:00</td><td>Open slot</td><td>—</td></tr></tbody></table><p>Bring work in progress. Rough is fine; that’s the point.</p>' } },
     { id: 'm194', sender: '', tpl: null, title: 'UX research sessions: volunteers wanted', content: 'We’re testing the new Message Center send flow with 6 people who send notices for their team.', channels: [k], sms: false, status: 'scheduled', created: '2026/11/24 09:30', sched: '2026/11/26 10:00', total: 37, ok: 0, creator: 'p01', team: 'tm4', aud: [['g', 'g6']],
       ws: { title: 'UX research sessions: volunteers wanted', html: '<figure><img src="' + IMG_RELEASE + '" alt="A tWorkspace screen used in the sessions" /><figcaption>What you’ll try: booking a room from a meeting invite.</figcaption></figure><p>We’re testing the new Message Center send flow with <b>6 people</b> who send notices for their team. Sessions are 45 minutes, on Teams, <u>Dec 2–4</u>.</p><p><b>What to expect</b></p><ul><li>No preparation needed</li><li>We’ll record the screen, <i>not</i> your camera</li><li>A NT$500 coffee voucher as thanks</li></ul><p>Reply on the <a href="https://tworkspace/ux">UX Team page</a> if you’d like to join.</p>' } },
+  )
+}
+// ICSD_Notice (2026-12-04): IT infrastructure and equipment notices. In the tWorkspace versions most go out as tWorkspace
+// announcements (with their priority, in-app notice, banner and modal); without the study they use Mobile notifications
+{
+  const WS = WS_ADD || WS_REPLACE, wk: Channel = WS_ADD ? 'workspace' : 'desktop'
+  const html = (t: string) => textToHtml(t)
+  const mail = (subject: string, t: string) => ({ mode: 'own' as const, subject, html: textToHtml(t), atts: [] })
+  const all = { apps: [WS_ALL_APPS], text: '' }
+  MINE.push(
+    { id: 'm201', sender: 'ICSD', tpl: null, title: 'Outlook Mobile App outage', content: 'The Outlook Mobile App is down for some colleagues because of a Microsoft backend issue. Please use tMail 2.0 or Outlook Desktop until it is fixed.', channels: WS ? [wk, 'email'] : ['push', 'email'], sms: false, status: 'sent', created: '2026/12/04 15:58', sched: null, total: 640, ok: 640, creator: 'p14', team: 'tm6', aud: [['o', 'PENG'], ['o', 'PDEV'], ['o', 'ITIS'], ['o', 'PUX']],
+      email: mail('Outlook Mobile App outage', 'The Outlook Mobile App is down for some colleagues because of a Microsoft backend issue. Please use tMail 2.0 or Outlook Desktop until it is fixed.'),
+      ws: WS ? { title: 'Outlook Mobile App Anomaly Notification', html: html('The Outlook Mobile App service is currently experiencing an outage. Some colleagues may temporarily be unable to use the app. Please switch to tMail 2.0 or use Outlook Desktop.'), prio: 'urgent', banner: true, modal: true, app: true,
+        a: { ...all, text: 'Outlook Mobile App is down. Please use tMail 2.0 or Outlook Desktop.' }, b: { text: 'Outlook Mobile App Anomaly Notification' }, m: { title: 'Outlook Mobile App Anomaly Notification', html: '<p>The Outlook Mobile App service is currently experiencing an outage. Please switch to tMail 2.0 or use Outlook Desktop.</p>' } } : null },
+    { id: 'm202', sender: 'ICSD', tpl: null, title: 'Core network maintenance: Sat 12/13, 22:00–02:00', content: 'The core network in Hsinchu will be down for maintenance on Sat, Dec 13, 22:00–02:00. VPN, Wi-Fi and wired connections will drop for up to 30 minutes.', channels: WS ? [wk, 'email'] : ['push', 'email'], sms: false, status: 'scheduled', created: '2026/12/03 10:20', sched: '2026/12/10 09:00', total: 640, ok: 0, creator: 'p11', team: 'tm6', aud: [['o', 'PENG'], ['o', 'PDEV'], ['o', 'ITIS'], ['o', 'PUX']],
+      email: mail('Core network maintenance: Sat 12/13, 22:00–02:00', 'The core network in Hsinchu will be down for maintenance on Sat, Dec 13, 22:00–02:00. VPN, Wi-Fi and wired connections will drop for up to 30 minutes.'),
+      ws: WS ? { title: 'Core network maintenance: Sat 12/13, 22:00–02:00', html: '<p>The core network in Hsinchu will be down for maintenance on <b>Sat, Dec 13, 22:00–02:00</b>.</p><ul><li>VPN, Wi-Fi and wired connections drop for up to 30 minutes.</li><li>Save your work and close remote sessions before 22:00.</li></ul>', prio: 'important', banner: true,
+        b: { text: 'Core network maintenance on Sat 12/13, 22:00–02:00' } } : null },
+    { id: 'm203', sender: 'ICSD', tpl: null, title: 'Update your VPN client by Mon 12/15', content: 'A new VPN client is required from Mon, Dec 15. Install it from the Software Center; the old client stops connecting after that day.', channels: WS ? [wk] : ['push'], sms: false, status: 'sent', created: '2026/12/01 09:30', sched: null, total: 640, ok: 612, creator: 'p14', team: 'tm6', aud: [['o', 'PENG'], ['o', 'PDEV'], ['o', 'ITIS'], ['o', 'PUX']],
+      ws: WS ? { title: 'Update your VPN client by Mon 12/15', html: '<p>A new VPN client is required from <b>Mon, Dec 15</b>.</p><ol><li>Open the Software Center.</li><li>Install “VPN Client 6.2”.</li><li>Restart your computer.</li></ol><p>The old client stops connecting after that day.</p>', prio: 'important', app: true,
+        a: { apps: ['tKMS', 'tMail'], text: 'Update your VPN client by Mon 12/15.' } } : null },
+    { id: 'm204', sender: 'ICSD', tpl: null, title: 'New printer driver for Building B', content: 'Printers in Building B moved to a new print server. If printing fails, reinstall the driver from the Software Center.', channels: WS ? [wk] : ['email'], sms: false, status: 'sent', created: '2026/11/27 14:00', sched: null, total: 230, ok: 230, creator: 'p21', team: 'tm6', aud: [['o', 'ITIS'], ['o', 'PUX']],
+      email: WS ? undefined : mail('New printer driver for Building B', 'Printers in Building B moved to a new print server. If printing fails, reinstall the driver from the Software Center.'),
+      ws: WS ? { title: 'New printer driver for Building B', html: html('Printers in Building B moved to a new print server. If printing fails, reinstall the driver from the Software Center.'), prio: 'general' } : null },
+    { id: 'm205', sender: 'ICSD', tpl: null, title: 'Wi-Fi upgrade in Fab 12 offices', content: 'Wi-Fi access points in the Fab 12 offices will be replaced Nov 24–28, one floor a day. Expect short drops on the floor being worked on.', channels: ['push'], sms: false, status: 'sent', created: '2026/11/21 16:40', sched: null, total: 180, ok: 171, creator: 'p11', team: 'tm6', aud: [['o', 'PENG']] },
+    { id: 'm206', sender: 'ICSD', tpl: null, title: 'Your password expires in 7 days', content: 'Some account passwords expire on Dec 11. Change yours in tWorkspace › Account before then to avoid being locked out.', channels: ['email'], sms: false, status: 'sent', created: '2026/12/04 08:00', sched: null, total: 96, ok: 96, creator: 'p14', team: 'tm6', aud: [['o', 'ITIS']],
+      email: mail('Your password expires in 7 days', 'Some account passwords expire on Dec 11. Change yours in tWorkspace › Account before then to avoid being locked out.') },
+    { id: 'm207', sender: 'ICSD', tpl: null, title: 'Data center power test: Sun 12/14, 06:00', content: 'The data center runs its yearly generator test on Sun, Dec 14 at 06:00. Some internal systems may restart; no action is needed.', channels: WS ? [wk, 'push'] : ['push'], sms: false, status: 'pending', created: '2026/12/04 11:10', sched: '2026/12/12 09:00', total: 640, ok: 0, creator: 'p01', team: 'tm6', aud: [['o', 'PENG'], ['o', 'PDEV'], ['o', 'ITIS'], ['o', 'PUX']], review: { by: 'mgr' },
+      ws: WS ? { title: 'Data center power test: Sun 12/14, 06:00', html: html('The data center runs its yearly generator test on Sun, Dec 14 at 06:00. Some internal systems may restart; no action is needed.'), prio: 'general', app: true, a: { ...all, text: 'Data center power test on Sun 12/14, 06:00.' } } : null },
   )
 }
 MINE.forEach(r => { if (r.sender === '' && !r.ws) r.sender = 'gywu' })

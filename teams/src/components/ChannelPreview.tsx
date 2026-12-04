@@ -8,7 +8,7 @@ import { Alert, Button } from '@qijenchen/design-system'
 import { PrioTag } from './ui'
 
 export type PreviewChannel = 'push' | 'desktop' | 'sms' | 'email' | 'workspace' | 'wsapp' | 'wsbanner' | 'wsmodal'
-export interface PreviewMessage { sender: string; title: string; content: string; smsText: string; subject: string; html: string; wTitle?: string; wHtml?: string; b?: { text: string }; m?: { title: string; html: string }; prio?: 'general' | 'important' | 'urgent' }
+export interface PreviewMessage { sender: string; title: string; content: string; smsText: string; subject: string; html: string; wTitle?: string; wHtml?: string; a?: { apps: string[]; text: string }; b?: { text: string }; m?: { title: string; html: string }; prio?: 'general' | 'important' | 'urgent' }
 
 // the summary line's stand-in: the content as plain text
 const textOf = (h: string) => h.replace(/<figure[\s\S]*?<\/figure>/g, ' ').replace(/<\/(p|li|h[1-6]|td|th)>/g, ' ').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim()
@@ -70,24 +70,31 @@ export function ChannelPreview({ ch, msg, zh }: { ch: PreviewChannel; msg: Previ
     const tone = p === 'urgent' ? 'border-[var(--error-text)] bg-error-subtle' : p === 'important' ? 'border-[var(--warning-text)] bg-warning-subtle' : undefined
     const alert = (
       <Alert placement={app ? 'inline' : 'fixed'} variant="neutral" className={tone}
-        title={<span className="inline-flex min-w-0 items-center gap-2">{p !== 'general' ? <PrioTag p={p} /> : null}<span className="truncate">{(app ? msg.wTitle : b.text) || (app ? T('Title', '標題') : T('Banner text', '橫幅文字'))}</span></span>}
+        title={<span className={cn('inline-flex min-w-0 gap-2', app ? 'items-start' : 'items-center')}>{p !== 'general' ? <PrioTag p={p} /> : null}<span className={app ? undefined : 'truncate'}>{(app ? msg.a?.text : b.text) || (app ? T('Notice text', '公告文字') : T('Banner text', '橫幅文字'))}</span></span>}
         endContent={<Button size="xs" variant="link">{T('View details', '查看詳情')}</Button>}
         dismissible onDismiss={() => {}} />
     )
-    // in-app notice: inside an app on tWorkspace (here tKMS), at the top of the app's own area, with the announcement's title
-    if (app) return (
-      <div className="mx-auto flex w-full max-w-[720px] overflow-hidden rounded-lg border border-divider bg-surface shadow-sm">
-        <div className="flex w-[120px] shrink-0 flex-col gap-2 border-r border-divider bg-neutral-1 p-3 text-caption text-fg-secondary" aria-hidden>
-          <span className="font-semibold text-foreground">tKMS</span><span>Articles</span><span>Following</span><span>Drafts</span>
-        </div>
-        <div className="flex min-w-0 flex-1 flex-col gap-3 p-4">
-          {alert}
-          <div className="flex flex-col gap-2" aria-hidden>
-            <div className="h-3 w-40 rounded bg-neutral-2" /><div className="h-3 w-full rounded bg-neutral-1" /><div className="h-3 w-5/6 rounded bg-neutral-1" />
+    // in-app notice: at the top of an app's own area inside tWorkspace; a generic app (no particular one), with the
+    // apps it goes to written under it
+    if (app) {
+      const apps = msg.a?.apps || [], all = apps.indexOf('__all__') >= 0
+      return (
+        <div className="mx-auto flex w-full max-w-[720px] flex-col gap-2">
+          <div className="flex overflow-hidden rounded-lg border border-divider bg-surface shadow-sm">
+            <div className="flex w-[120px] shrink-0 flex-col gap-2.5 border-r border-divider bg-[var(--color-neutral-1)] p-3" aria-hidden>
+              <div className="h-3 w-14 rounded bg-[var(--color-neutral-4)]" /><div className="h-2.5 w-16 rounded bg-[var(--color-neutral-3)]" /><div className="h-2.5 w-12 rounded bg-[var(--color-neutral-3)]" /><div className="h-2.5 w-14 rounded bg-[var(--color-neutral-3)]" />
+            </div>
+            <div className="flex min-w-0 flex-1 flex-col gap-3 p-4">
+              {alert}
+              <div className="flex flex-col gap-2" aria-hidden>
+                <div className="h-3 w-40 rounded bg-[var(--color-neutral-3)]" /><div className="h-3 w-full rounded bg-[var(--color-neutral-2)]" /><div className="h-3 w-5/6 rounded bg-[var(--color-neutral-2)]" />
+              </div>
+            </div>
           </div>
+          <span className="text-caption text-fg-secondary">{T('Shown in: ', '顯示於：')}{all ? T('All apps', '所有 AP') : apps.join(', ') || '—'}</span>
         </div>
-      </div>
-    )
+      )
+    }
     return (
       <div className="mx-auto flex w-full max-w-[720px] flex-col overflow-hidden rounded-lg border border-divider bg-surface shadow-sm">
         {alert}

@@ -37,6 +37,8 @@ export interface Compose {
   wbText: string; wmTitle: string; wmHtml: string; wmText: string
   // its priority (General / Important / Urgent, 2026-12-04; the modal is for urgent ones only) and the in-app notice
   wsPrio: WsPrio; wsApp: boolean
+  // the in-app notice's apps (WS_ALL_APPS for all) and its own text (2026-12-04)
+  waApps: string[]; waText: string
   emailMode: 'same' | 'own'; subject: string; html: string; bodyText: string; htmlKey: number
   atts: Att[]; attErr: string
   sendMode: 'now' | 'schedule'; schedAt: string
@@ -54,7 +56,7 @@ export function blankCompose(): Compose {
     mode: 'new', editId: null, only: null, step: 1, maxStep: 1,
     receivers: [], pick: {}, smsCO: {}, smsPP: {},
     ch: { push: false, desktop: false, email: false, sms: false, workspace: false },
-    tplId: null, team: null, sender: '', title: '', content: '', smsText: '', dSender: '', dTitle: '', dContent: '', wTitle: '', wHtml: '', wText: '', wsModal: false, wsBanner: false, wbText: '', wmTitle: '', wmHtml: '', wmText: '', wsPrio: 'general', wsApp: false,
+    tplId: null, team: null, sender: '', title: '', content: '', smsText: '', dSender: '', dTitle: '', dContent: '', wTitle: '', wHtml: '', wText: '', wsModal: false, wsBanner: false, wbText: '', wmTitle: '', wmHtml: '', wmText: '', wsPrio: 'general', wsApp: false, waApps: ['__all__'], waText: '',
     emailMode: 'same', subject: '', html: '', bodyText: '', htmlKey: 0, atts: [], attErr: '',
     sendMode: 'now', schedAt: '', urgent: false, urgentReason: '', tried: {}, dirty: false, result: null,
   }
@@ -134,7 +136,7 @@ export const emailTooBig = (c: Compose) => new Blob([c.html || '']).size > LIM.m
 // Mobile notifications has no title: where one is still needed (the list), it's the first line of the content
 export const pushTitle = (content: string) => content.split('\n').map(x => x.trim()).find(Boolean) || ''
 
-export type Errs = Partial<Record<'recv' | 'ch' | 'ext' | 'extp' | 'sender' | 'title' | 'content' | 'dsender' | 'dtitle' | 'dcontent' | 'wtitle' | 'wbody' | 'wbtext' | 'wmtitle' | 'wmcontent' | 'sms' | 'subject' | 'body' | 'sched' | 'urgent' | 'phone', string>>
+export type Errs = Partial<Record<'recv' | 'ch' | 'ext' | 'extp' | 'sender' | 'title' | 'content' | 'dsender' | 'dtitle' | 'dcontent' | 'wtitle' | 'wbody' | 'waapps' | 'watext' | 'wbtext' | 'wmtitle' | 'wmcontent' | 'sms' | 'subject' | 'body' | 'sched' | 'urgent' | 'phone', string>>
 export function errs(c: Compose, groups: Group[]): Errs {
   const e: Errs = {}, lim = LIM.push, total = recvFlat(c, groups)
   const totalN = total.people.length + total.ext.length
@@ -169,6 +171,7 @@ export function errs(c: Compose, groups: Group[]): Errs {
     if (!c.wText.trim()) e.wbody = req
     // the top banner and the modal, when picked: every field is required
     const need = (k: keyof Errs, v: string, n: number) => { if (!v.trim()) e[k] = req; else if (v.length > n) e[k] = tooLong(n) }
+    if (c.wsApp) { if (!c.waApps.length) e.waapps = L('Pick at least one app.', '請至少選一個 AP。'); need('watext', c.waText, LIM.waText) }
     if (c.wsBanner) { need('wbtext', c.wbText, LIM.wbText) }
     if (c.wsModal && c.wsPrio === 'urgent') { need('wmtitle', c.wmTitle, LIM.wmTitle); need('wmcontent', c.wmText, LIM.wmContent) }
   }
@@ -203,10 +206,10 @@ export function errs(c: Compose, groups: Group[]): Errs {
 export function stepOk(n: number, e: Errs) {
   // people a channel can't reach are only a notice (the red line under Channels), never a reason to stop on this step
   if (n === 1) return !e.recv && !e.ch && !e.urgent && !e.phone && !e.ext && !e.extp
-  if (n === 2) return !e.sender && !e.title && !e.content && !e.dsender && !e.dtitle && !e.dcontent && !e.wtitle && !e.wbody && !e.wbtext && !e.wmtitle && !e.wmcontent && !e.sms && !e.subject && !e.body
+  if (n === 2) return !e.sender && !e.title && !e.content && !e.dsender && !e.dtitle && !e.dcontent && !e.wtitle && !e.wbody && !e.waapps && !e.watext && !e.wbtext && !e.wmtitle && !e.wmcontent && !e.sms && !e.subject && !e.body
   return !e.sched
 }
-export const msgErr = (e: Errs) => e.sender || e.title || e.content || e.dsender || e.dtitle || e.dcontent || e.wtitle || e.wbody || e.wbtext || e.wmtitle || e.wmcontent || e.sms || e.subject || e.body
+export const msgErr = (e: Errs) => e.sender || e.title || e.content || e.dsender || e.dtitle || e.dcontent || e.wtitle || e.wbody || e.waapps || e.watext || e.wbtext || e.wmtitle || e.wmcontent || e.sms || e.subject || e.body
 
 // which parts of the message a template fills, given the channels picked
 export function tplFit(c: Compose, t: Template) {

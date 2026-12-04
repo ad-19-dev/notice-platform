@@ -1,7 +1,7 @@
 // Send flow: 1 Receivers & channels, 2 Message, 3 Review, plus the approval result
 import * as React from 'react'
 import {
-  Button, Checkbox, DataTable, DatePicker, Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Empty, FileItem, FileUpload, Input, Pagination, PersonDisplay, RadioGroup, RadioGroupItem, SegmentedControl, Select,
+  Button, Checkbox, Combobox, DataTable, DatePicker, Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Empty, FileItem, FileUpload, Input, Pagination, PersonDisplay, RadioGroup, RadioGroupItem, SegmentedControl, Select,
   SegmentedControlItem, StepItem, StepLabel, Steps, Tag, Textarea, cn, useIsNarrowViewport,
 } from '@qijenchen/design-system'
 import { NO_HIDE, Tip } from '../../components/ui'
@@ -10,10 +10,10 @@ import { scopeLabel } from './ctl'
 import { } from '../../lib/store'
 import { createColumnHelper } from '@tanstack/react-table'
 import {
-  AlertTriangle, AppWindow, PanelTop, Building2, CalendarClock, ChevronLeft, ChevronRight, FlaskConical, Globe, LayoutTemplate, Mail,
+  AlertTriangle, AppWindow, LayoutPanelTop, PanelTop, Building2, CalendarClock, ChevronLeft, ChevronRight, FlaskConical, Globe, LayoutTemplate, Mail,
   CircleCheck, Clock, Calculator, ArrowLeft, ArrowRight, FileText, Hash, MessageSquareText, Monitor, Phone, Plus, Save, Search, Send, ShieldAlert, ShieldCheck, Smartphone, Upload, UserPlus, Users, X, Zap, BookUser, UserRound, UsersRound } from 'lucide-react'
 import {
-  CAP, CH_CARDS, DESK, ICSD, LIM, ORGS, PMAP, SUPERVISOR, noPhoneCell, smsMax, cleanHtml, cutAt, flatten, fmtN, fmtSize, fromIso, isExtMvpn, isExtPhone,
+  CAP, CH_CARDS, WS_ALL_APPS, WS_APPS, DESK, ICSD, LIM, ORGS, PMAP, SUPERVISOR, noPhoneCell, smsMax, cleanHtml, cutAt, flatten, fmtN, fmtSize, fromIso, isExtMvpn, isExtPhone,
   pad, placeholders, toIso, tplFormats, tplHasNotif, vwidth, type WsPrio, type Channel, type Person, type Template, type Tag as RTag,
   ME,
 } from '../../lib/data'
@@ -24,7 +24,7 @@ import {
 import { useApp } from '../../lib/store'
 import { WS_ADD, WS_REPLACE } from '../../lib/variant'
 import { L, P, joinL, niceDT } from '../../lib/i18n'
-import { PlaceThumb, PrioTag } from '../../components/ui'
+import { PlaceThumb, PrioText } from '../../components/ui'
 import { Banner, CHN, ChIcons, ErrText, FmtChips, FormatBlock, FormField, IconBox, KV, Meter, PAvatar, Section, Two, personVal } from '../../components/ui'
 import { RecvInput, riKey } from '../../components/RecvInput'
 import { RichText } from '../../components/RichText'
@@ -241,8 +241,9 @@ function MobileOptions({ m }: { m: SendCtl }) {
     </>
   )
 }
-// tWorkspace announcement's options (2026-12-04): its priority (one of three, each with its colour), then where else it
-// shows, each with a thumbnail in the priority's colour; Modal is for urgent announcements only
+// tWorkspace announcement's options (2026-12-04; wording cut down the same day): its priority (plain text, a coloured dot
+// for Important and Urgent), then where else it shows, each with a thumbnail in the priority's colour; Modal is for
+// urgent announcements only
 function WsOptions({ m }: { m: SendCtl }) {
   const c = m.s.c
   const place = (k: 'app' | 'banner' | 'modal', checked: boolean, set: (v: boolean) => void, label: React.ReactNode, desc: string) => (
@@ -254,23 +255,18 @@ function WsOptions({ m }: { m: SendCtl }) {
   return (
     <>
       <span className="text-body font-semibold">{L('Priority', '優先程度')}</span>
-      <RadioGroup value={c.wsPrio} onValueChange={v => m.setC({ wsPrio: v as WsPrio, ...(v === 'urgent' ? {} : { wsModal: false }) })} aria-label={L('Priority', '優先程度')} className="flex flex-col gap-3">
-        <RadioGroupItem value="general" label={<PrioTag p="general" />} description={L('An everyday announcement.', '一般公告。')} />
-        <RadioGroupItem value="important" label={<PrioTag p="important" />} description={L('Marked with an amber Important tag.', '加上琥珀色的「Important」標籤。')} />
-        <RadioGroupItem value="urgent" label={<PrioTag p="urgent" />} description={L('Marked with a red Urgent tag and pinned. Urgent announcements can also open as a modal.', '加上紅色的「Urgent」標籤並置頂；緊急公告可以再以彈出視窗顯示。')} />
+      <RadioGroup value={c.wsPrio} onValueChange={v => m.setC({ wsPrio: v as WsPrio, ...(v === 'urgent' ? {} : { wsModal: false }) })} aria-label={L('Priority', '優先程度')} className="flex flex-wrap gap-x-6 gap-y-2">
+        <RadioGroupItem value="general" label={<PrioText p="general" />} />
+        <RadioGroupItem value="important" label={<PrioText p="important" />} />
+        <RadioGroupItem value="urgent" label={<PrioText p="urgent" />} />
       </RadioGroup>
       <div className="border-t border-divider" />
-      <span className="flex flex-col gap-0.5">
-        <span className="text-body font-semibold">{L('Also show in tWorkspace', '同時顯示在 tWorkspace')}</span>
-        <span className="text-body text-fg-secondary">{L('Optional. The announcement is always posted; pick where else people see it.', '選填。公告一定會發布，可再選擇要顯示的位置。')}</span>
-      </span>
+      <span className="text-body font-semibold">{L('Also show in tWorkspace', '同時顯示在 tWorkspace')}</span>
       <div className="flex flex-col gap-3">
-        {place('app', c.wsApp, v => m.setC({ wsApp: v }), <span className="font-semibold">{L('In-app notice', 'AP 內嵌公告')}</span>,
-          L('Shown inside the apps on tWorkspace, such as tKMS, tTask and tChat.', '顯示在 tWorkspace 裡的各個 AP 內，例如 tKMS、tTask、tChat。'))}
-        {place('banner', c.wsBanner, v => m.setC({ wsBanner: v }), <span className="font-semibold">{L('Global top banner', '全域置頂橫幅')}</span>,
-          L('Pinned across the top of every tWorkspace page, whichever app people are in.', '置頂在 tWorkspace 每個頁面的最上方，不論使用者在哪個 AP。'))}
+        {place('app', c.wsApp, v => m.setC({ wsApp: v }), <span className="font-semibold">{L('In-app notice', 'AP 內嵌公告')}</span>, L('Inside the apps you pick.', '顯示在你指定的 AP 裡。'))}
+        {place('banner', c.wsBanner, v => m.setC({ wsBanner: v }), <span className="font-semibold">{L('Global top banner', '全域置頂橫幅')}</span>, L('Across the top of every page.', '每個頁面的最上方。'))}
         {c.wsPrio === 'urgent' ? place('modal', c.wsModal, v => m.setC({ wsModal: v }), <span><span className="font-semibold">{L('Modal', '彈出視窗')}</span> <span className="text-fg-secondary">{L('(urgent only)', '（僅限緊急）')}</span></span>,
-          L('Opens in a modal when people open tWorkspace, until they acknowledge it.', '使用者開啟 tWorkspace 時以彈出視窗顯示，直到按下確認。')) : null}
+          L('Stays until acknowledged.', '直到使用者確認才關閉。')) : null}
       </div>
     </>
   )
@@ -448,6 +444,7 @@ function Step2({ m, e }: { m: SendCtl; e: Errs }) {
         {/* tNotice first, as in step 1 (study, 2026-11-24) */}
         {wsOn(c) ? <WorkspaceBlock m={m} e={e} show={show} /> : null}
         {/* its top banner and modal, each with its own text, like SMS fallback under Mobile notifications (2026-12-04) */}
+        {wsOn(c) && c.wsApp ? <WsAppBlock m={m} e={e} show={show} /> : null}
         {wsOn(c) && c.wsBanner ? <WsBannerBlock m={m} show={show} /> : null}
         {wsOn(c) && wsModalOn(c) ? <WsModalBlock m={m} show={show} /> : null}
         {c.ch.push ? (
@@ -518,6 +515,20 @@ function WsField({ m, id, label, k, v, lim, err, hint, area }: { m: SendCtl; id:
     </FormField>
   )
 }
+// the in-app notice (2026-12-04): which apps show it (all of them, or the ones picked) and its own short text
+function WsAppBlock({ m, e, show }: { m: SendCtl; e: Errs; show: (k: keyof Errs, v: string, n: number) => string }) {
+  const c = m.s.c, tried2 = !!(c.tried || {})[2], eApps = e.waapps && tried2 ? e.waapps : ''
+  return (
+    <FormatBlock title={L('In-app notice', 'AP 內嵌公告')} icon={LayoutPanelTop} desc={L('Shown inside the apps you pick. Its View details button, always there, opens the full announcement.', '顯示在你指定的 AP 裡。固定會有「View details」按鈕，點擊後開啟完整公告。')}>
+      <FormField id="f-waapps" label={L('Apps', '顯示的 AP')} required error={eApps}>
+        <Combobox aria-label={L('Apps', '顯示的 AP')} searchable unrestricted unrestrictedLabel={L('All apps', '所有 AP')} unrestrictedValue={WS_ALL_APPS}
+          options={WS_APPS.map(a => ({ value: a, label: a }))} value={c.waApps} error={!!eApps} placeholder={L('Pick apps', '選擇 AP')}
+          onChange={v => m.setC({ waApps: v.indexOf(WS_ALL_APPS) >= 0 && v[v.length - 1] === WS_ALL_APPS ? [WS_ALL_APPS] : v.filter(x => x !== WS_ALL_APPS) })} />
+      </FormField>
+      <WsField m={m} id="f-watext" label={L('Notice text', '公告文字')} k="waText" v={c.waText} lim={LIM.waText} err={show('watext', c.waText, LIM.waText)} />
+    </FormatBlock>
+  )
+}
 function WsBannerBlock({ m, show }: { m: SendCtl; show: (k: keyof Errs, v: string, n: number) => string }) {
   const c = m.s.c
   return (
@@ -577,7 +588,7 @@ function Preview({ c, counts }: { c: Compose; counts: Partial<Record<PreviewChan
   const [cur, setCur] = React.useState<PreviewChannel>(chs[0])
   const k = chs.indexOf(cur) >= 0 ? cur : chs[0]
   if (!k) return null
-  const d = k === 'desktop', msg = { sender: (d ? c.dSender : c.sender).trim(), title: d ? c.dTitle.trim() : c.title.trim(), content: (d ? c.dContent : c.content).trim(), smsText: c.smsText.trim(), subject: c.subject.trim(), html: cleanHtml(c.html), wTitle: c.wTitle.trim(), wHtml: cleanHtml(c.wHtml), b: { text: c.wbText.trim() }, m: { title: c.wmTitle.trim(), html: cleanHtml(c.wmHtml) }, prio: wsOn(c) ? c.wsPrio : 'general' as WsPrio }
+  const d = k === 'desktop', msg = { sender: (d ? c.dSender : c.sender).trim(), title: d ? c.dTitle.trim() : c.title.trim(), content: (d ? c.dContent : c.content).trim(), smsText: c.smsText.trim(), subject: c.subject.trim(), html: cleanHtml(c.html), wTitle: c.wTitle.trim(), wHtml: cleanHtml(c.wHtml), a: { apps: c.waApps, text: c.waText.trim() }, b: { text: c.wbText.trim() }, m: { title: c.wmTitle.trim(), html: cleanHtml(c.wmHtml) }, prio: wsOn(c) ? c.wsPrio : 'general' as WsPrio }
   const nameOf = (x: PreviewChannel) => x === 'sms' ? 'SMS' : x === 'wsapp' ? L('In-app notice', 'AP 內嵌公告') : x === 'wsbanner' ? L('Global top banner', '全域置頂橫幅') : x === 'wsmodal' ? L('Modal', '彈出視窗') : x === 'workspace' ? CHN[WS_REPLACE ? 'desktop' : 'workspace'].name : CHN[x].name
   return (
     <div className="flex flex-col gap-[var(--layout-space-tight)] rounded-md border border-divider p-[var(--layout-space-tight)]">

@@ -385,3 +385,13 @@ export function PlaceThumb({ kind, p }: { kind: 'app' | 'banner' | 'modal'; p: '
     </span>
   )
 }
+// a priority as plain text with a coloured dot after it for Important and Urgent (2026-12-04: the picker and details)
+export function PrioText({ p }: { p: 'general' | 'important' | 'urgent' }) {
+  const x = PRIO_META[p]
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      {L(x.en, x.zh)}
+      {p !== 'general' ? <span aria-hidden className={cn('size-2 rounded-full', x.fill)} /> : null}
+    </span>
+  )
+}

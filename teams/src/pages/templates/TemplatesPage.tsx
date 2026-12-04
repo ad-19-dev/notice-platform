@@ -2,7 +2,7 @@
 import * as React from 'react'
 import {
   Button, DataTable, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, Empty,
-  Input, Textarea,
+  Combobox, Input, Textarea,
 } from '@qijenchen/design-system'
 import { NO_HIDE, Trunc } from '../../components/ui'
 import { ME_SPACE, spaceName, spaceTeam, tplInSpace } from '../../lib/teams'
@@ -12,7 +12,7 @@ import {
   Search, Send, Trash2,
 } from 'lucide-react'
 import {
-  LIM, ME, PEOPLE, smsMax, PMAP, cleanHtml, fmtDT, fmtN, htmlToText, tplDesk, tplFormats, tplHasEmail,
+  LIM, WS_ALL_APPS, WS_APPS, ME, PEOPLE, smsMax, PMAP, cleanHtml, fmtDT, fmtN, htmlToText, tplDesk, tplFormats, tplHasEmail,
   type Template,
 } from '../../lib/data'
 import { flash, getApp, go, setApp, useApp } from '../../lib/store'
@@ -21,7 +21,7 @@ import { Banner, CHN, ConfirmDialog, FmtChips, FormatBlock, FormField, Section, 
 import { PageHeader, SpaceIntro, SpaceSettings, useNavHome } from '../../components/shell'
 import { RichText } from '../../components/RichText'
 import { WS_ADD, WS_REPLACE } from '../../lib/variant'
-import { AppWindow, PanelTop } from 'lucide-react'
+import { AppWindow, LayoutPanelTop, PanelTop } from 'lucide-react'
 // tWorkspace announcement study: its card in the template editor (?ch=add: its own channel; ?ch=replace: Desktop's slot)
 const SHOW_WS = WS_ADD || WS_REPLACE, WS_KEY = WS_ADD ? 'workspace' as const : 'desktop' as const
 import { L, P } from '../../lib/i18n'
@@ -33,18 +33,18 @@ interface TEd {
   // tWorkspace announcement (study): title and formatted content
   wTitle: string; wHtml: string; wText: string
   // its top banner and modal text (2026-12-04), optional
-  wbText: string; wmTitle: string; wmHtml: string; wmText: string
+  waApps: string[]; waText: string; wbText: string; wmTitle: string; wmHtml: string; wmText: string
   shared: [string, string][]; owner: string; team: string | null; updated: string; updater: string; sq: string; sOpen: boolean; tried: boolean; dirty: boolean
 }
 interface TS { view: 'list' | 'edit'; q: string; cf: Confirm | null; ed: TEd | null }
 
 function makeTplEd(t: Template | null, dup?: boolean): TEd {
   const base = { sq: '', sOpen: false, tried: false, dirty: false, htmlKey: Date.now() % 100000 }
-  if (!t) return { ...base, id: null, isNew: true, role: 'Owner', name: '', sender: '', title: '', content: '', sms: '', dSender: '', dTitle: '', dContent: '', subject: '', html: '', bodyText: '', wTitle: '', wHtml: '', wText: '', wbText: '', wmTitle: '', wmHtml: '', wmText: '', shared: [], owner: ME, team: spaceTeam(), updated: '', updater: ME }
+  if (!t) return { ...base, id: null, isNew: true, role: 'Owner', name: '', sender: '', title: '', content: '', sms: '', dSender: '', dTitle: '', dContent: '', subject: '', html: '', bodyText: '', wTitle: '', wHtml: '', wText: '', waApps: ['__all__'], waText: '', wbText: '', wmTitle: '', wmHtml: '', wmText: '', shared: [], owner: ME, team: spaceTeam(), updated: '', updater: ME }
   // each channel's own text, as New message step 2 has it (2026-11-23); Desktop shows the Mobile text until it has its own
   const own = tplHasEmail(t), h = own ? t.email.html || '' : '', d = tplDesk(t)
   const body = { sender: t.sender || '', title: t.title || '', content: t.content || '', sms: t.sms || '', dSender: d.sender, dTitle: d.title, dContent: d.content, subject: own ? t.email.subject || '' : '', html: h, bodyText: htmlToText(h), wTitle: t.ws ? t.ws.title : '', wHtml: t.ws ? t.ws.html : '', wText: t.ws ? htmlToText(t.ws.html) : '',
-    wbText: t.ws?.b?.text || '', wmTitle: t.ws?.m?.title || '', wmHtml: t.ws?.m?.html || '', wmText: htmlToText(t.ws?.m?.html || '') }
+    waApps: t.ws?.a?.apps || ['__all__'], waText: t.ws?.a?.text || '', wbText: t.ws?.b?.text || '', wmTitle: t.ws?.m?.title || '', wmHtml: t.ws?.m?.html || '', wmText: htmlToText(t.ws?.m?.html || '') }
   if (dup) return { ...base, ...body, id: null, isNew: true, role: 'Owner', name: (L('Copy of ', '複製 - ') + t.name).slice(0, LIM.name), shared: [], owner: ME, team: spaceTeam(), updated: '', updater: ME, dirty: true }
   return { ...base, ...body, id: t.id, isNew: false, role: 'Owner', name: t.name, shared: (t.shared || []).map(x => x.slice() as [string, string]), owner: t.owner, updater: t.updater || t.owner, team: t.team || null, updated: t.updated }
 }
@@ -119,7 +119,7 @@ function makeCtl(get: () => TS, set: (p: Partial<TS> | ((s: TS) => Partial<TS>))
     saveTpl() {
       const ed = get().ed!, e = m.errs()
       if (Object.keys(e).length) { m.setEd({ tried: true }, true); flash(L('Fix the highlighted fields', '請修正標示的欄位'), 'err'); return }
-      const patch: Partial<Template> = { team: ed.team, name: ed.name.trim(), sender: ed.sender.trim(), title: ed.title.trim(), content: ed.content.trim(), sms: ed.sms.trim(), dSender: ed.dSender.trim(), dTitle: ed.dTitle.trim(), dContent: ed.dContent.trim(), email: ed.subject.trim() || ed.bodyText.trim() ? { mode: 'own', subject: ed.subject.trim(), html: cleanHtml(ed.html) } : { mode: 'same' }, ws: SHOW_WS && (ed.wTitle.trim() || ed.wText.trim()) ? { title: ed.wTitle.trim(), html: cleanHtml(ed.wHtml), b: ed.wbText.trim() ? { text: ed.wbText.trim() } : undefined, m: ed.wmTitle.trim() || ed.wmText.trim() ? { title: ed.wmTitle.trim(), html: cleanHtml(ed.wmHtml) } : undefined } : null, shared: ed.shared.map(x => x.slice() as [string, string]), updater: ME, updated: fmtDT(new Date()), fresh: Date.now() }
+      const patch: Partial<Template> = { team: ed.team, name: ed.name.trim(), sender: ed.sender.trim(), title: ed.title.trim(), content: ed.content.trim(), sms: ed.sms.trim(), dSender: ed.dSender.trim(), dTitle: ed.dTitle.trim(), dContent: ed.dContent.trim(), email: ed.subject.trim() || ed.bodyText.trim() ? { mode: 'own', subject: ed.subject.trim(), html: cleanHtml(ed.html) } : { mode: 'same' }, ws: SHOW_WS && (ed.wTitle.trim() || ed.wText.trim()) ? { title: ed.wTitle.trim(), html: cleanHtml(ed.wHtml), a: ed.waText.trim() ? { apps: ed.waApps.slice(), text: ed.waText.trim() } : undefined, b: ed.wbText.trim() ? { text: ed.wbText.trim() } : undefined, m: ed.wmTitle.trim() || ed.wmText.trim() ? { title: ed.wmTitle.trim(), html: cleanHtml(ed.wmHtml) } : undefined } : null, shared: ed.shared.map(x => x.slice() as [string, string]), updater: ME, updated: fmtDT(new Date()), fresh: Date.now() }
       if (ed.id) setApp(a => ({ templates: a.templates.map(t => t.id === ed.id ? { ...t, ...patch } : t) }))
       else setApp(a => ({ templates: [{ id: 'tt' + (++seq), owner: ME, ...patch } as Template].concat(a.templates) }))
       set({ view: 'list', ed: null, q: '' })
@@ -210,9 +210,21 @@ function TplEditor({ m }: { m: TCtl }) {
                 </FormField>
               </FormatBlock>
             ) : null}
+            {/* its in-app notice (2026-12-04): optional in a template; used when it's picked in a new message */}
+            {SHOW_WS ? (
+              <FormatBlock title={L('In-app notice', 'AP 內嵌公告')} icon={LayoutPanelTop} desc={L('Used when the message is also an in-app notice.', '訊息同時為 AP 內嵌公告時使用。')}>
+                <FormField id="t-waapps" label={L('Apps', '顯示的 AP')}>
+                  <Combobox aria-label={L('Apps', '顯示的 AP')} disabled={ro} searchable unrestricted unrestrictedLabel={L('All apps', '所有 AP')} unrestrictedValue={WS_ALL_APPS} options={WS_APPS.map(a => ({ value: a, label: a }))} value={ed.waApps}
+                    onChange={x => m.setEd({ waApps: x.indexOf(WS_ALL_APPS) >= 0 && x[x.length - 1] === WS_ALL_APPS ? [WS_ALL_APPS] : x.filter(y => y !== WS_ALL_APPS) })} />
+                </FormField>
+                <FormField id="t-watext" label={L('Notice text', '公告文字')} count={ed.waText.length + ' / ' + LIM.waText} over={ed.waText.length > LIM.waText}>
+                  <Input id="t-watext" disabled={ro} value={ed.waText} onChange={ev => m.setEd({ waText: ev.target.value })} />
+                </FormField>
+              </FormatBlock>
+            ) : null}
             {/* its top banner and modal (2026-12-04): optional in a template; used when they're picked in a new message */}
             {SHOW_WS ? (
-              <FormatBlock title={L('Top banner', '置頂橫幅')} icon={PanelTop} desc={L('Used when the message is also shown as a top banner.', '訊息同時以置頂橫幅顯示時使用。')}>
+              <FormatBlock title={L('Global top banner', '全域置頂橫幅')} icon={PanelTop} desc={L('Used when the message is also a global top banner.', '訊息同時為全域置頂橫幅時使用。')}>
                 {([['t-wbtext', L('Banner text', '橫幅文字'), 'wbText', LIM.wbText]] as const).map(([id, lb, k, lim]) => (
                   <FormField key={id} id={id} label={lb} count={ed[k].length + ' / ' + lim} over={ed[k].length > lim}>
                     <Input id={id} disabled={ro} value={ed[k]} onChange={ev => m.setEd({ [k]: ev.target.value } as Partial<TEd>)} />

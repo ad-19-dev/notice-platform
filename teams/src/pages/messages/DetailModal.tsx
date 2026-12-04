@@ -11,7 +11,7 @@
 import * as React from 'react'
 import {
   Button, DatePicker, DescriptionItem, DescriptionList, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader,
-  DialogTitle, Checkbox, DataTable, Empty, Input, PersonDisplay, RadioGroup, RadioGroupItem, Tag, Textarea,
+  DialogTitle, Checkbox, Combobox, DataTable, Empty, Input, PersonDisplay, RadioGroup, RadioGroupItem, Tag, Textarea,
 } from '@qijenchen/design-system'
 import { createColumnHelper } from '@tanstack/react-table'
 import { MembersDialog, type MemberSet } from '../../components/MembersDialog'
@@ -19,13 +19,13 @@ import './DetailModal.css'
 import { WS_REPLACE } from '../../lib/variant'
 import { Ban, Building2, Copy, ExternalLink, Hash, Mail, Phone, Send, Trash2, Upload, Users, X } from 'lucide-react'
 import {
-  ICSD, LIM, ME, ORGS, PEOPLE, PMAP, noPhoneCell, smsMax, cleanHtml, flatten, fmtDT, fmtN, fromIso, isExtMvpn, isExtPhone, textToHtml,
+  ICSD, LIM, WS_ALL_APPS, WS_APPS, ME, ORGS, PEOPLE, PMAP, noPhoneCell, smsMax, cleanHtml, flatten, fmtDT, fmtN, fromIso, isExtMvpn, isExtPhone, textToHtml,
   type Channel, type Row, type Status, type Tag as RTag,
 } from '../../lib/data'
 import { SENDER_ERR, SENDER_RE, SMS_ERR } from '../../lib/compose'
 import { flash, patchRow, useApp } from '../../lib/store'
 import { L, niceDT } from '../../lib/i18n'
-import { PrioTag } from '../../components/ui'
+import { PrioText } from '../../components/ui'
 import { CHN, ErrText, FormField, NO_HIDE, StatusTag, Two, personVal, pname } from '../../components/ui'
 import { MailHtml, RichText } from '../../components/RichText'
 import { RecvInput, riKey, type RiState } from '../../components/RecvInput'
@@ -62,13 +62,13 @@ const isWs = (k: Channel) => k === 'workspace' || (k === 'desktop' && WS_REPLACE
 
 // ---------- the form behind the dialog: content fields, audience and send time ----------
 // wTitle / wHtml / wText: tNotice's title and formatted content (study, 2026-11-24)
-type Vals = { wbText: string; wmTitle: string; wmHtml: string; wmText: string; wTitle: string; wHtml: string; wText: string; sender: string; pTitle: string; content: string; dTitle: string; sms: string; subject: string; html: string; bodyText: string; at: string }
+type Vals = { waApps: string[]; waText: string; wbText: string; wmTitle: string; wmHtml: string; wmText: string; wTitle: string; wHtml: string; wText: string; sender: string; pTitle: string; content: string; dTitle: string; sms: string; subject: string; html: string; bodyText: string; at: string }
 const isoOf = (dt: string) => dt.replace(/\//g, '-').replace(' ', 'T')
 const curTime = (r: Row, k: Channel) => (r.chSched && r.chSched[k === 'sms' ? 'push' : k]) || r.sched || r.created
 function initVals(r: Row, k: Channel): Vals {
   const d = r.desk || r, em = r.email && r.email.mode === 'own' ? r.email : null
   return {
-    wbText: r.ws?.b?.text || '', wmTitle: r.ws?.m?.title || '', wmHtml: r.ws?.m?.html || '', wmText: 'x',
+    waApps: r.ws?.a?.apps || ['__all__'], waText: r.ws?.a?.text || '', wbText: r.ws?.b?.text || '', wmTitle: r.ws?.m?.title || '', wmHtml: r.ws?.m?.html || '', wmText: 'x',
     wTitle: r.ws ? r.ws.title : r.title, wHtml: r.ws ? r.ws.html : textToHtml(r.content), wText: 'x',
     sender: k === 'desktop' ? d.sender : r.sender,
     // Mobile notifications has its own title field (2026-11-18); older records that put the title on the content's
@@ -109,7 +109,7 @@ function DetailModalBody({ m, x, close, onDirty, resend }: { m: SendCtl; x: Rec;
   const tOf = (x: string) => { const d = fromIso(x); return d ? d.getTime() : x }
   const timeChanged = tOf(v.at) !== tOf(init.v.at)
   // only this channel's own fields count as changes
-  const own = (o: Vals) => ws ? [o.wTitle, o.wHtml, o.wbText, o.wmTitle, o.wmHtml] : k === 'email' ? [o.subject, o.html] : k === 'desktop' ? [o.sender, o.dTitle, o.content] : k === 'sms' ? [o.sender, o.pTitle, o.content, o.sms] : [o.sender, o.pTitle, o.content]
+  const own = (o: Vals) => ws ? [o.wTitle, o.wHtml, o.waApps.join('|'), o.waText, o.wbText, o.wmTitle, o.wmHtml] : k === 'email' ? [o.subject, o.html] : k === 'desktop' ? [o.sender, o.dTitle, o.content] : k === 'sms' ? [o.sender, o.pTitle, o.content, o.sms] : [o.sender, o.pTitle, o.content]
   const phChanged = k === 'sms' && phOf(ph, tags) !== phOf(initPh, tags)
   // Scheduled Mobile notifications (SMS) approved by ICSD (2026-11-19, with PM): changing who gets it (the audience
   // or the phones) no longer matches what was approved, so saving sends it back for approval. Text and time don't.
@@ -132,6 +132,7 @@ function DetailModalBody({ m, x, close, onDirty, resend }: { m: SendCtl; x: Rec;
       if (!v.wTitle.trim()) e.wTitle = req; else if (v.wTitle.length > LIM.wTitle) e.wTitle = tooLong(LIM.wTitle)
       if (!v.wText.trim()) e.wBody = req
       const need = (k: string, s: string, n: number) => { if (!s.trim()) e[k] = req; else if (s.length > n) e[k] = tooLong(n) }
+      if (r.ws?.app) { if (!v.waApps.length) e.waApps = L('Pick at least one app.', '請至少選一個 AP。'); need('waText', v.waText, LIM.waText) }
       if (r.ws?.banner) { need('wbText', v.wbText, LIM.wbText) }
       if (r.ws?.modal) { need('wmTitle', v.wmTitle, LIM.wmTitle); if (!v.wmText.trim()) e.wmContent = req }
     }
@@ -159,7 +160,7 @@ function DetailModalBody({ m, x, close, onDirty, resend }: { m: SendCtl; x: Rec;
       const p: Partial<Row> = { fresh: Date.now(), updater: ME, updatedAt: fmtDT(new Date()) }
       if (k === 'push' || k === 'sms') { p.sender = v.sender.trim(); p.content = v.content.trim(); p.title = v.pTitle.trim(); if (k === 'sms') p.smsText = v.sms.trim() }
       if (ws) p.ws = { ...(r.ws || {}), title: v.wTitle.trim(), html: cleanHtml(v.wHtml),
-        b: r.ws?.banner ? { text: v.wbText.trim() } : r.ws?.b, m: r.ws?.modal ? { title: v.wmTitle.trim(), html: cleanHtml(v.wmHtml) } : r.ws?.m }
+        a: r.ws?.app ? { apps: v.waApps.slice(), text: v.waText.trim() } : r.ws?.a, b: r.ws?.banner ? { text: v.wbText.trim() } : r.ws?.b, m: r.ws?.modal ? { title: v.wmTitle.trim(), html: cleanHtml(v.wmHtml) } : r.ws?.m }
       else if (k === 'desktop') { const nd = { sender: v.sender.trim(), title: v.dTitle.trim(), content: v.content.trim() }; if (r.channels.indexOf('push') >= 0) p.desk = nd; else { p.sender = nd.sender; p.title = nd.title; p.content = nd.content } }
       if (k === 'email') p.email = { mode: 'own', subject: v.subject.trim(), html: cleanHtml(v.html), atts: (r.email && r.email.atts) || [] }
       if (tagKeys(tags) !== tagKeys(init.tags)) {
@@ -263,6 +264,15 @@ function DetailModalBody({ m, x, close, onDirty, resend }: { m: SendCtl; x: Rec;
                   : <MailHtml html={v.wHtml} className="tn-rich w-full border-transparent bg-readonly px-[var(--field-px)] py-[var(--field-control-py-md)]" />}
               </FormField>
               {/* its top banner and modal text (2026-12-04), as SMS fallback sits under Mobile notifications */}
+              {r.ws?.app ? <>
+                <PartHead title={L('In-app notice', 'AP 內嵌公告')} />
+                <FormField id="dm-waapps" label={L('Apps', '顯示的 AP')} required={edit} error={show('waApps')}>
+                  {edit ? <Combobox aria-label={L('Apps', '顯示的 AP')} searchable unrestricted unrestrictedLabel={L('All apps', '所有 AP')} unrestrictedValue={WS_ALL_APPS} options={WS_APPS.map(a => ({ value: a, label: a }))} value={v.waApps} error={!!show('waApps')}
+                    onChange={x => set({ waApps: x.indexOf(WS_ALL_APPS) >= 0 && x[x.length - 1] === WS_ALL_APPS ? [WS_ALL_APPS] : x.filter(y => y !== WS_ALL_APPS) })} />
+                    : <Input id="dm-waapps" mode={mode} value={v.waApps.indexOf(WS_ALL_APPS) >= 0 ? L('All apps', '所有 AP') : v.waApps.join(', ')} onChange={() => {}} />}
+                </FormField>
+                <FormField id="dm-watext" label={L('Notice text', '公告文字')} required={edit} count={cnt(v.waText.length, LIM.waText)} over={v.waText.length > LIM.waText} error={show('waText')}><Input id="dm-watext" mode={mode} value={v.waText} error={!!show('waText')} onChange={ev => set({ waText: ev.target.value })} /></FormField>
+              </> : null}
               {r.ws?.banner ? <>
                 <PartHead title={L('Top banner', '置頂橫幅')} />
                 <FormField id="dm-wbtext" label={L('Banner text', '橫幅文字')} required={edit} count={cnt(v.wbText.length, LIM.wbText)} over={v.wbText.length > LIM.wbText} error={show('wbText')}><Input id="dm-wbtext" mode={mode} value={v.wbText} error={!!show('wbText')} onChange={ev => set({ wbText: ev.target.value })} /></FormField>
@@ -389,7 +399,7 @@ function Facts({ m, x, audN, time }: { m: SendCtl; x: Rec; audN: number | null; 
         </span>
       </DescriptionItem>
       {approval ? <DescriptionItem label={L('Approval record', '核准紀錄')}><Button variant="link" size="sm" startIcon={ExternalLink} className="!h-auto !min-w-0 !justify-start !p-0" onClick={() => flash(L('Opens the Approval Center', '前往 Approval Center'), 'ok')}>{L('View in Approval Center', '到 Approval Center 查看')}</Button></DescriptionItem> : null}
-      {isWs(k) ? <DescriptionItem label={L('Priority', '優先程度')}><PrioTag p={r.ws?.prio || 'general'} /></DescriptionItem> : null}
+      {isWs(k) ? <DescriptionItem label={L('Priority', '優先程度')}><PrioText p={r.ws?.prio || 'general'} /></DescriptionItem> : null}
       {isWs(k) ? <DescriptionItem label={L('Also shown as', '同時顯示為')}>{r.ws && (r.ws.modal || r.ws.banner || r.ws.app) ? [r.ws.app ? L('In-app notice', 'AP 內嵌公告') : '', r.ws.banner ? L('Global top banner', '全域置頂橫幅') : '', r.ws.modal ? L('Modal', '彈出視窗') : ''].filter(Boolean).join(', ') : <span className="text-fg-muted">—</span>}</DescriptionItem> : null}
       <DescriptionItem label={L('Sender', '寄件人')}>{sender || <span className="text-fg-muted">—</span>}</DescriptionItem>
       <DescriptionItem label={L('Audience', '收件人數')}>{audN !== null ? <span className="tabular-nums">{fmtN(audN)}</span> : <span className="inline-flex"><AudienceN x={x} /></span>}</DescriptionItem>
