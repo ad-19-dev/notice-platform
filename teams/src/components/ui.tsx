@@ -346,3 +346,42 @@ export function FormatBlock({ title, desc, icon: I, uses, children }: { title: s
     </section>
   )
 }
+
+// ---------- tWorkspace announcement priority and placements (study, 2026-12-04) ----------
+// General is neutral, Important amber, Urgent red: on the priority picker, the tags in previews and details, the
+// banner's colour and the placement thumbnails
+export const PRIO_META: Record<'general' | 'important' | 'urgent', { en: string; zh: string; tag: 'neutral' | 'amber' | 'red'; fill: string }> = {
+  general: { en: 'General', zh: '一般', tag: 'neutral', fill: 'bg-[var(--color-neutral-6,#9ca3af)]' },
+  important: { en: 'Important', zh: '重要', tag: 'amber', fill: 'bg-warning' },
+  urgent: { en: 'Urgent', zh: '緊急', tag: 'red', fill: 'bg-error' },
+}
+export function PrioTag({ p, className }: { p: 'general' | 'important' | 'urgent'; className?: string }) {
+  const x = PRIO_META[p]
+  return <Tag size="sm" color={x.tag} solid={p !== 'general'} className={cn('shrink-0', className)}>{L(x.en, x.zh)}</Tag>
+}
+// a small tWorkspace window showing where the announcement also appears, in the priority's colour:
+// app: a notice inside an app (left nav, the app's area); banner: a strip across the top of the whole window;
+// modal: a dialog over the dimmed window
+export function PlaceThumb({ kind, p }: { kind: 'app' | 'banner' | 'modal'; p: 'general' | 'important' | 'urgent' }) {
+  const fill = PRIO_META[p].fill
+  return (
+    <span aria-hidden className="relative block h-[52px] w-[80px] shrink-0 overflow-hidden rounded-md border border-border bg-surface">
+      {/* tWorkspace's own header */}
+      <span className="absolute inset-x-0 top-0 h-[7px] bg-[var(--color-neutral-3)]" />
+      {kind === 'banner' ? <span className={cn('absolute inset-x-0 top-[7px] h-[6px]', fill)} /> : null}
+      {/* the left nav and the page */}
+      <span className="absolute bottom-0 left-0 top-[7px] w-[16px] border-r border-divider bg-[var(--color-neutral-2)]" />
+      <span className={cn('absolute left-[22px] right-[6px] h-[3px] rounded-full bg-[var(--color-neutral-3)]', kind === 'banner' ? 'top-[19px]' : 'top-[14px]')} />
+      <span className={cn('absolute left-[22px] right-[16px] h-[3px] rounded-full bg-[var(--color-neutral-3)]', kind === 'banner' ? 'top-[26px]' : 'top-[34px]')} />
+      {kind === 'app' ? <span className={cn('absolute left-[22px] right-[6px] top-[21px] h-[8px] rounded-sm', fill)} /> : null}
+      {kind === 'modal' ? (
+        <>
+          <span className="absolute inset-0 bg-[rgb(0_0_0/0.3)]" />
+          <span className="absolute left-1/2 top-1/2 flex h-[26px] w-[38px] -translate-x-1/2 -translate-y-1/2 flex-col gap-[3px] rounded-sm bg-surface p-[4px]">
+            <span className={cn('h-[3px] w-[16px] rounded-full', fill)} /><span className="h-[2px] w-full rounded-full bg-[var(--color-neutral-3)]" /><span className="mt-auto h-[4px] w-[10px] self-end rounded-sm bg-primary" />
+          </span>
+        </>
+      ) : null}
+    </span>
+  )
+}

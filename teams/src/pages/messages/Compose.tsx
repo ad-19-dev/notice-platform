@@ -14,16 +14,17 @@ import {
   CircleCheck, Clock, Calculator, ArrowLeft, ArrowRight, FileText, Hash, MessageSquareText, Monitor, Phone, Plus, Save, Search, Send, ShieldAlert, ShieldCheck, Smartphone, Upload, UserPlus, Users, X, Zap, BookUser, UserRound, UsersRound } from 'lucide-react'
 import {
   CAP, CH_CARDS, DESK, ICSD, LIM, ORGS, PMAP, SUPERVISOR, noPhoneCell, smsMax, cleanHtml, cutAt, flatten, fmtN, fmtSize, fromIso, isExtMvpn, isExtPhone,
-  pad, placeholders, toIso, tplFormats, tplHasNotif, vwidth, type Channel, type Person, type Template, type Tag as RTag,
+  pad, placeholders, toIso, tplFormats, tplHasNotif, vwidth, type WsPrio, type Channel, type Person, type Template, type Tag as RTag,
   ME,
 } from '../../lib/data'
 import {
   SENDER_RE, approval, effEmailMode, emailTooBig, hasNotif, multiPeople, noNumber, reachNote, smsCoverText, smsOn, smsPhones, stepOk, unresolved,
-  notCovered, wsOn, type Compose, type CoverCh, type Errs, type NotCovered, type Reach,
+  notCovered, wsOn, wsModalOn, type Compose, type CoverCh, type Errs, type NotCovered, type Reach,
 } from '../../lib/compose'
 import { useApp } from '../../lib/store'
-import { WS_REPLACE } from '../../lib/variant'
+import { WS_ADD, WS_REPLACE } from '../../lib/variant'
 import { L, P, joinL, niceDT } from '../../lib/i18n'
+import { PlaceThumb, PrioTag } from '../../components/ui'
 import { Banner, CHN, ChIcons, ErrText, FmtChips, FormatBlock, FormField, IconBox, KV, Meter, PAvatar, Section, Two, personVal } from '../../components/ui'
 import { RecvInput, riKey } from '../../components/RecvInput'
 import { RichText } from '../../components/RichText'
@@ -196,6 +197,85 @@ function ChCard({ m, k }: { m: SendCtl; k: Channel }) {
   )
 }
 
+// the tWorkspace versions list the channels one per row (comparison layout B, 2026-12-04); the original keeps the cards
+const ROWS = WS_ADD || WS_REPLACE
+const OptFrame = ({ children }: { children: React.ReactNode }) => (
+  <div className="flex flex-col gap-3 rounded-lg border border-divider bg-[var(--color-neutral-1)] p-[var(--layout-space-tight)]">{children}</div>
+)
+function ChRow({ m, k }: { m: SendCtl; k: Channel }) {
+  const c = m.s.c, on = !!c.ch[k], meta = CHN[k], id = 'ch-' + k
+  const isWs = k === 'workspace' || (k === 'desktop' && WS_REPLACE)
+  const opts = isWs ? <WsOptions m={m} /> : k === 'push' ? <MobileOptions m={m} /> : null
+  return (
+    <div>
+      <label htmlFor={id} className="flex cursor-pointer items-start gap-3 rounded-md px-3 py-3 hover:bg-neutral-hover/50">
+        <Checkbox id={id} checked={on} onCheckedChange={() => m.pickChannel(k)} aria-label={meta.name} className="mt-0.5" />
+        <IconBox icon={meta.icon} tone={on ? 'info' : 'neutral'} />
+        <Two a={meta.name} b={k === 'push' ? <>{L('Push to the ', '推播到公務 iPhone 上的')}<span className="font-medium">{L('"Device Notifications" App', '「Device Notifications」App')}</span>{L(' on company iPhones, with optional SMS fallback.', '，可加 SMS 備援。')}</> : meta.desc} strong className="flex-1 [&>span:first-child]:font-semibold [&>span:last-child]:whitespace-normal" />
+      </label>
+      {/* its options, indented under its name */}
+      {on && opts ? <div className="pb-[var(--layout-space-tight)] pl-[80px] pr-3"><OptFrame>{opts}</OptFrame></div> : null}
+    </div>
+  )
+}
+// Mobile notifications' delivery method: one of two, SMS fallback being the second (2026-11-11)
+function MobileOptions({ m }: { m: SendCtl }) {
+  const c = m.s.c
+  return (
+    <>
+      <span className="text-body font-semibold">{L('Delivery method', '傳送方式')}</span>
+      <RadioGroup value={c.ch.sms ? 'sms' : 'pns'} onValueChange={v => { if ((v === 'sms') !== !!c.ch.sms) m.pickChannel('sms') }} aria-label={L('Mobile notifications delivery method', 'Mobile notifications 傳送方式')} className="flex flex-col gap-3">
+        <RadioGroupItem value="pns" label={<span className="font-semibold">{L('PNS only', '只用 PNS')}</span>}
+          description={L('Send a push notification via PNS only. No SMS if the device is unreachable.', '只透過 PNS 傳送推播通知；裝置收不到時不改發 SMS。')} />
+        <RadioGroupItem value="sms"
+          label={<span className="inline-flex items-center gap-2"><span className="font-semibold">{L('PNS + SMS fallback', 'PNS + SMS 備援')}</span>{ICSD ? <Tag size="sm" color="amber">{L('Need ICSD approval', '需 ICSD 核准')}</Tag> : null}</span>}
+          description={L('PNS is prioritized, with SMS as a backup if the device is unreachable via PNS. (Requires ICSD approval upon submission — takes 3 working days.)', '優先使用 PNS；裝置無法透過 PNS 收到時，改以 SMS 備援。（送出後需經 ICSD 核准，約 3 個工作天。）')} />
+      </RadioGroup>
+      {/* urgent send belongs to SMS fallback: one indented checkbox under the second option, no reason to fill in */}
+      {ICSD && c.ch.sms ? (
+        <div className="ml-7">
+          <Checkbox checked={c.urgent} onCheckedChange={() => m.setC({ urgent: !c.urgent })}
+            label={L('It’s urgent: send without waiting for SMS approval', '這是緊急訊息，不等 SMS 核准直接傳送')} />
+        </div>
+      ) : null}
+    </>
+  )
+}
+// tWorkspace announcement's options (2026-12-04): its priority (one of three, each with its colour), then where else it
+// shows, each with a thumbnail in the priority's colour; Modal is for urgent announcements only
+function WsOptions({ m }: { m: SendCtl }) {
+  const c = m.s.c
+  const place = (k: 'app' | 'banner' | 'modal', checked: boolean, set: (v: boolean) => void, label: React.ReactNode, desc: string) => (
+    <div className="flex items-start gap-4">
+      <div className="min-w-0 flex-1"><Checkbox checked={checked} onCheckedChange={v => set(!!v)} label={label} description={desc} /></div>
+      <PlaceThumb kind={k} p={c.wsPrio} />
+    </div>
+  )
+  return (
+    <>
+      <span className="text-body font-semibold">{L('Priority', '優先程度')}</span>
+      <RadioGroup value={c.wsPrio} onValueChange={v => m.setC({ wsPrio: v as WsPrio, ...(v === 'urgent' ? {} : { wsModal: false }) })} aria-label={L('Priority', '優先程度')} className="flex flex-col gap-3">
+        <RadioGroupItem value="general" label={<PrioTag p="general" />} description={L('An everyday announcement.', '一般公告。')} />
+        <RadioGroupItem value="important" label={<PrioTag p="important" />} description={L('Marked with an amber Important tag.', '加上琥珀色的「Important」標籤。')} />
+        <RadioGroupItem value="urgent" label={<PrioTag p="urgent" />} description={L('Marked with a red Urgent tag and pinned. Urgent announcements can also open as a modal.', '加上紅色的「Urgent」標籤並置頂；緊急公告可以再以彈出視窗顯示。')} />
+      </RadioGroup>
+      <div className="border-t border-divider" />
+      <span className="flex flex-col gap-0.5">
+        <span className="text-body font-semibold">{L('Also show in tWorkspace', '同時顯示在 tWorkspace')}</span>
+        <span className="text-body text-fg-secondary">{L('Optional. The announcement is always posted; pick where else people see it.', '選填。公告一定會發布，可再選擇要顯示的位置。')}</span>
+      </span>
+      <div className="flex flex-col gap-3">
+        {place('app', c.wsApp, v => m.setC({ wsApp: v }), <span className="font-semibold">{L('In-app notice', 'AP 內嵌公告')}</span>,
+          L('Shown inside the apps on tWorkspace, such as tKMS, tTask and tChat.', '顯示在 tWorkspace 裡的各個 AP 內，例如 tKMS、tTask、tChat。'))}
+        {place('banner', c.wsBanner, v => m.setC({ wsBanner: v }), <span className="font-semibold">{L('Global top banner', '全域置頂橫幅')}</span>,
+          L('Pinned across the top of every tWorkspace page, whichever app people are in.', '置頂在 tWorkspace 每個頁面的最上方，不論使用者在哪個 AP。'))}
+        {c.wsPrio === 'urgent' ? place('modal', c.wsModal, v => m.setC({ wsModal: v }), <span><span className="font-semibold">{L('Modal', '彈出視窗')}</span> <span className="text-fg-secondary">{L('(urgent only)', '（僅限緊急）')}</span></span>,
+          L('Opens in a modal when people open tWorkspace, until they acknowledge it.', '使用者開啟 tWorkspace 時以彈出視窗顯示，直到按下確認。')) : null}
+      </div>
+    </>
+  )
+}
+
 // Channels first (so the audience table can offer the SMS phone columns when SMS fallback is on), then audiences,
 // then Message Coverage by Channel, which needs both.
 function Step1({ m, e }: { m: SendCtl; e: Errs }) {
@@ -205,51 +285,18 @@ function Step1({ m, e }: { m: SendCtl; e: Errs }) {
     <>
       <Section title={L('Channels', '通道')}>
         <div className="flex flex-col gap-[var(--layout-space-tight)]">
-          <div className={cn('grid gap-[var(--layout-space-tight)]', CH_CARDS.length > 3 ? 'md:grid-cols-2 lg:grid-cols-4' : 'md:grid-cols-3')}>{CH_CARDS.map(k => <ChCard key={k} m={m} k={k} />)}</div>
-          {wsOn(c) ? (
-            // tWorkspace announcement also as a modal in tWorkspace and / or a banner pinned to its top (2026-12-03);
-            // the same light grey frame as Mobile notifications' delivery method, and first, as its card is
-            <div className="flex flex-col gap-3 rounded-lg border border-divider bg-[var(--color-neutral-1)] p-[var(--layout-space-tight)]">
-              {/* urgent (2026-12-04): a red Urgent tag on the announcement, and on its banner and modal */}
-              <Checkbox checked={c.wsUrgent} onCheckedChange={v => m.setC({ wsUrgent: !!v })}
-                label={<span className="font-semibold">{L('Urgent', '緊急')}</span>}
-                description={L('Marked with a red Urgent tag on the announcement, its banner and its modal.', '公告、橫幅和彈出視窗都會加上紅色的「Urgent」標籤。')} />
-              <div className="border-t border-divider" />
-              <span className="flex flex-col gap-0.5">
-                <span className="text-body font-semibold">{L('Also show in tWorkspace', '同時顯示在 tWorkspace')}</span>
-                <span className="text-body text-fg-secondary">{L('Optional. The announcement is always posted; pick where else people see it.', '選填。公告一定會發布，可再選擇要顯示的位置。')}</span>
-              </span>
-              <div className="flex flex-col gap-3">
-                <Checkbox checked={c.wsModal} onCheckedChange={v => m.setC({ wsModal: !!v })}
-                  label={<span className="font-semibold">{L('Modal', '彈出視窗（Modal）')}</span>}
-                  description={L('Opens in a modal when people open tWorkspace, until they close it.', '使用者開啟 tWorkspace 時以彈出視窗顯示，直到使用者關閉。')} />
-                <Checkbox checked={c.wsBanner} onCheckedChange={v => m.setC({ wsBanner: !!v })}
-                  label={<span className="font-semibold">{L('Top banner', '置頂橫幅（Banner）')}</span>}
-                  description={L('Pinned as a banner at the top of tWorkspace.', '以橫幅置頂顯示在 tWorkspace 最上方。')} />
-              </div>
+          {ROWS ? (
+            // tWorkspace study (2026-12-04, layout B of the comparison): one channel per row, its options opened right
+            // under it; no frame, no dividers, no tint on picked rows
+            <div className="flex flex-col gap-1">
+              {CH_CARDS.map(k => <ChRow key={k} m={m} k={k} />)}
             </div>
-          ) : null}
-          {c.ch.push ? (
-            // Mobile notifications' delivery method: one of two, SMS fallback being the second (2026-11-11)
-            // option B (2026-11-11): a light grey frame under the cards; its title and the option names semibold
-            <div className="flex flex-col gap-3 rounded-lg border border-divider bg-[var(--color-neutral-1)] p-[var(--layout-space-tight)]">
-              <span className="text-body font-semibold">{L('Delivery method', '傳送方式')}</span>
-              <RadioGroup value={c.ch.sms ? 'sms' : 'pns'} onValueChange={v => { if ((v === 'sms') !== !!c.ch.sms) m.pickChannel('sms') }} aria-label={L('Mobile notifications delivery method', 'Mobile notifications 傳送方式')} className="flex flex-col gap-3">
-                <RadioGroupItem value="pns" label={<span className="font-semibold">{L('PNS only', '只用 PNS')}</span>}
-                  description={L('Send a push notification via PNS only. No SMS if the device is unreachable.', '只透過 PNS 傳送推播通知；裝置收不到時不改發 SMS。')} />
-                <RadioGroupItem value="sms"
-                  label={<span className="inline-flex items-center gap-2"><span className="font-semibold">{L('PNS + SMS fallback', 'PNS + SMS 備援')}</span>{ICSD ? <Tag size="sm" color="amber">{L('Need ICSD approval', '需 ICSD 核准')}</Tag> : null}</span>}
-                  description={L('PNS is prioritized, with SMS as a backup if the device is unreachable via PNS. (Requires ICSD approval upon submission — takes 3 working days.)', '優先使用 PNS；裝置無法透過 PNS 收到時，改以 SMS 備援。（送出後需經 ICSD 核准，約 3 個工作天。）')} />
-              </RadioGroup>
-              {/* urgent send belongs to SMS fallback: one indented checkbox under the second option, no reason to fill in */}
-              {ICSD && c.ch.sms ? (
-                <div className="ml-7">
-                  <Checkbox checked={c.urgent} onCheckedChange={() => m.setC({ urgent: !c.urgent })}
-                    label={L('It’s urgent: send without waiting for SMS approval', '這是緊急訊息，不等 SMS 核准直接傳送')} />
-                </div>
-              ) : null}
-            </div>
-          ) : null}
+          ) : (
+            <>
+              <div className={cn('grid gap-[var(--layout-space-tight)]', CH_CARDS.length > 3 ? 'md:grid-cols-2 lg:grid-cols-4' : 'md:grid-cols-3')}>{CH_CARDS.map(k => <ChCard key={k} m={m} k={k} />)}</div>
+              {c.ch.push ? <OptFrame><MobileOptions m={m} /></OptFrame> : null}
+            </>
+          )}
           {tried[1] && e.ch ? <ErrText>{e.ch}</ErrText> : null}
         </div>
       </Section>
@@ -402,7 +449,7 @@ function Step2({ m, e }: { m: SendCtl; e: Errs }) {
         {wsOn(c) ? <WorkspaceBlock m={m} e={e} show={show} /> : null}
         {/* its top banner and modal, each with its own text, like SMS fallback under Mobile notifications (2026-12-04) */}
         {wsOn(c) && c.wsBanner ? <WsBannerBlock m={m} show={show} /> : null}
-        {wsOn(c) && c.wsModal ? <WsModalBlock m={m} show={show} /> : null}
+        {wsOn(c) && wsModalOn(c) ? <WsModalBlock m={m} show={show} /> : null}
         {c.ch.push ? (
           <FormatBlock title={CHN.push.name} icon={CHN.push.icon}>
             {noNotif}
@@ -474,7 +521,7 @@ function WsField({ m, id, label, k, v, lim, err, hint, area }: { m: SendCtl; id:
 function WsBannerBlock({ m, show }: { m: SendCtl; show: (k: keyof Errs, v: string, n: number) => string }) {
   const c = m.s.c
   return (
-    <FormatBlock title={L('Top banner', '置頂橫幅')} icon={PanelTop} desc={L('Pinned at the top of tWorkspace. Its View details button, always there, opens the full announcement.', '置頂顯示在 tWorkspace 最上方。固定會有「View details」按鈕，點擊後開啟完整公告。')}>
+    <FormatBlock title={L('Global top banner', '全域置頂橫幅')} icon={PanelTop} desc={L('Pinned across the top of every tWorkspace page. Its View details button, always there, opens the full announcement.', '置頂在 tWorkspace 每個頁面的最上方。固定會有「View details」按鈕，點擊後開啟完整公告。')}>
       <WsField m={m} id="f-wbtext" label={L('Banner text', '橫幅文字')} k="wbText" v={c.wbText} lim={LIM.wbText} err={show('wbtext', c.wbText, LIM.wbText)} />
     </FormatBlock>
   )
@@ -526,12 +573,12 @@ function RvRow({ icon, k, v, q, warn, edit }: { icon: typeof Mail; k: string; v:
 // what each audience will see, on a close-to-real device, one channel at a time
 function Preview({ c, counts }: { c: Compose; counts: Partial<Record<PreviewChannel, number>> }) {
   // tNotice first (study): its own preview, also in Desktop notifications' slot in ?ch=replace
-  const chs = ([...(wsOn(c) ? ['workspace'] : []), ...(wsOn(c) && c.wsBanner ? ['wsbanner'] : []), ...(wsOn(c) && c.wsModal ? ['wsmodal'] : []), 'push', ...(WS_REPLACE ? [] : ['desktop']), 'sms', 'email'] as PreviewChannel[]).filter(k => k === 'workspace' || k === 'wsbanner' || k === 'wsmodal' || c.ch[k as Channel])
+  const chs = ([...(wsOn(c) ? ['workspace'] : []), ...(wsOn(c) && c.wsApp ? ['wsapp'] : []), ...(wsOn(c) && c.wsBanner ? ['wsbanner'] : []), ...(wsOn(c) && wsModalOn(c) ? ['wsmodal'] : []), 'push', ...(WS_REPLACE ? [] : ['desktop']), 'sms', 'email'] as PreviewChannel[]).filter(k => k === 'workspace' || k === 'wsapp' || k === 'wsbanner' || k === 'wsmodal' || c.ch[k as Channel])
   const [cur, setCur] = React.useState<PreviewChannel>(chs[0])
   const k = chs.indexOf(cur) >= 0 ? cur : chs[0]
   if (!k) return null
-  const d = k === 'desktop', msg = { sender: (d ? c.dSender : c.sender).trim(), title: d ? c.dTitle.trim() : c.title.trim(), content: (d ? c.dContent : c.content).trim(), smsText: c.smsText.trim(), subject: c.subject.trim(), html: cleanHtml(c.html), wTitle: c.wTitle.trim(), wHtml: cleanHtml(c.wHtml), b: { text: c.wbText.trim() }, m: { title: c.wmTitle.trim(), html: cleanHtml(c.wmHtml) }, urgent: wsOn(c) && c.wsUrgent }
-  const nameOf = (x: PreviewChannel) => x === 'sms' ? 'SMS' : x === 'wsbanner' ? L('Top banner', '置頂橫幅') : x === 'wsmodal' ? L('Modal', '彈出視窗') : x === 'workspace' ? CHN[WS_REPLACE ? 'desktop' : 'workspace'].name : CHN[x].name
+  const d = k === 'desktop', msg = { sender: (d ? c.dSender : c.sender).trim(), title: d ? c.dTitle.trim() : c.title.trim(), content: (d ? c.dContent : c.content).trim(), smsText: c.smsText.trim(), subject: c.subject.trim(), html: cleanHtml(c.html), wTitle: c.wTitle.trim(), wHtml: cleanHtml(c.wHtml), b: { text: c.wbText.trim() }, m: { title: c.wmTitle.trim(), html: cleanHtml(c.wmHtml) }, prio: wsOn(c) ? c.wsPrio : 'general' as WsPrio }
+  const nameOf = (x: PreviewChannel) => x === 'sms' ? 'SMS' : x === 'wsapp' ? L('In-app notice', 'AP 內嵌公告') : x === 'wsbanner' ? L('Global top banner', '全域置頂橫幅') : x === 'wsmodal' ? L('Modal', '彈出視窗') : x === 'workspace' ? CHN[WS_REPLACE ? 'desktop' : 'workspace'].name : CHN[x].name
   return (
     <div className="flex flex-col gap-[var(--layout-space-tight)] rounded-md border border-divider p-[var(--layout-space-tight)]">
       <div className="flex flex-wrap items-center justify-end gap-2">

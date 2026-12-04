@@ -4,10 +4,11 @@
 import * as React from 'react'
 import { cn } from '@qijenchen/design-system'
 import { Mail, MessageSquareText, Monitor, Pin, Smartphone, Sparkles } from 'lucide-react'
-import { Alert, Button, Tag } from '@qijenchen/design-system'
+import { Alert, Button } from '@qijenchen/design-system'
+import { PrioTag } from './ui'
 
-export type PreviewChannel = 'push' | 'desktop' | 'sms' | 'email' | 'workspace' | 'wsbanner' | 'wsmodal'
-export interface PreviewMessage { sender: string; title: string; content: string; smsText: string; subject: string; html: string; wTitle?: string; wHtml?: string; b?: { text: string }; m?: { title: string; html: string }; urgent?: boolean }
+export type PreviewChannel = 'push' | 'desktop' | 'sms' | 'email' | 'workspace' | 'wsapp' | 'wsbanner' | 'wsmodal'
+export interface PreviewMessage { sender: string; title: string; content: string; smsText: string; subject: string; html: string; wTitle?: string; wHtml?: string; b?: { text: string }; m?: { title: string; html: string }; prio?: 'general' | 'important' | 'urgent' }
 
 // the summary line's stand-in: the content as plain text
 const textOf = (h: string) => h.replace(/<figure[\s\S]*?<\/figure>/g, ' ').replace(/<\/(p|li|h[1-6]|td|th)>/g, ' ').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim()
@@ -37,18 +38,18 @@ export function ChannelPreview({ ch, msg, zh }: { ch: PreviewChannel; msg: Previ
   // the time, the one-line summary (AI, sparkles; the first sentence stands in for it here), then the content. Urgent: the
   // red card with the solid Urgent tag and the pin, as there.
   if (ch === 'workspace') {
-    const sum = textOf(msg.wHtml || '').split(/(?<=[.!?。！？])\s/)[0] || ''
+    const sum = textOf(msg.wHtml || '').split(/(?<=[.!?。！？])\s/)[0] || '', p = msg.prio || 'general', urgent = p === 'urgent'
     return (
-      <div className={cn('mx-auto w-full max-w-[640px] overflow-hidden rounded-lg border', msg.urgent ? 'border-error/40 bg-error-subtle' : 'border-divider bg-surface')}>
+      <div className={cn('mx-auto w-full max-w-[640px] overflow-hidden rounded-lg border', urgent ? 'border-error/40 bg-error-subtle' : p === 'important' ? 'border-warning/40 bg-warning-subtle' : 'border-divider bg-surface')}>
         <div className="flex flex-col gap-1.5 px-4 py-3">
           <span className="flex items-start gap-2">
             <span className="min-w-0 flex-1 text-body-lg font-semibold">
-              {msg.urgent ? <Tag size="sm" color="red" solid className="mr-2 align-[2px]">{T('Urgent', '緊急')}</Tag> : null}
+              {p !== 'general' ? <PrioTag p={p} className="mr-2 align-[2px]" /> : null}
               {msg.wTitle || <Placeholder>{T('Title', '標題')}</Placeholder>}
             </span>
             <span className="flex shrink-0 items-center gap-1.5 pt-0.5 text-caption tabular-nums text-fg-secondary">
               {T('Now', '現在')}
-              {msg.urgent ? <Pin className="size-3.5" aria-label={T('Pinned', '置頂')} /> : null}
+              {urgent ? <Pin className="size-3.5" aria-label={T('Pinned', '置頂')} /> : null}
               <span aria-label={T('Unread', '未讀')} className="size-2 rounded-full bg-primary" />
             </span>
           </span>
@@ -61,17 +62,35 @@ export function ChannelPreview({ ch, msg, zh }: { ch: PreviewChannel; msg: Previ
       </div>
     )
   }
-  // tWorkspace top banner (2026-12-04): the DS Alert at placement="fixed" (a page-wide bar at the top of tWorkspace).
-  // neutral, the DS's variant for system announcements, so no status icon; urgent shows as the solid red Urgent tag.
-  // Its View details button is always there (a link-style xs button, so it doesn't outweigh the text), then the dismiss X.
-  if (ch === 'wsbanner') {
-    const b = msg.b || { text: '' }
+  // tWorkspace global top banner (2026-12-04): the DS Alert at placement="fixed" across the top of every tWorkspace page.
+  // No status icon at any priority (the DS Alert's neutral variant), only the priority tag; Important and Urgent take the
+  // warning / error colours. Its View details button is always there (an xs link button), then the dismiss X.
+  if (ch === 'wsbanner' || ch === 'wsapp') {
+    const b = msg.b || { text: '' }, p = msg.prio || 'general', app = ch === 'wsapp'
+    const tone = p === 'urgent' ? 'border-[var(--error-text)] bg-error-subtle' : p === 'important' ? 'border-[var(--warning-text)] bg-warning-subtle' : undefined
+    const alert = (
+      <Alert placement={app ? 'inline' : 'fixed'} variant="neutral" className={tone}
+        title={<span className="inline-flex min-w-0 items-center gap-2">{p !== 'general' ? <PrioTag p={p} /> : null}<span className="truncate">{(app ? msg.wTitle : b.text) || (app ? T('Title', '標題') : T('Banner text', '橫幅文字'))}</span></span>}
+        endContent={<Button size="xs" variant="link">{T('View details', '查看詳情')}</Button>}
+        dismissible onDismiss={() => {}} />
+    )
+    // in-app notice: inside an app on tWorkspace (here tKMS), at the top of the app's own area, with the announcement's title
+    if (app) return (
+      <div className="mx-auto flex w-full max-w-[720px] overflow-hidden rounded-lg border border-divider bg-surface shadow-sm">
+        <div className="flex w-[120px] shrink-0 flex-col gap-2 border-r border-divider bg-neutral-1 p-3 text-caption text-fg-secondary" aria-hidden>
+          <span className="font-semibold text-foreground">tKMS</span><span>Articles</span><span>Following</span><span>Drafts</span>
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col gap-3 p-4">
+          {alert}
+          <div className="flex flex-col gap-2" aria-hidden>
+            <div className="h-3 w-40 rounded bg-neutral-2" /><div className="h-3 w-full rounded bg-neutral-1" /><div className="h-3 w-5/6 rounded bg-neutral-1" />
+          </div>
+        </div>
+      </div>
+    )
     return (
       <div className="mx-auto flex w-full max-w-[720px] flex-col overflow-hidden rounded-lg border border-divider bg-surface shadow-sm">
-        <Alert placement="fixed" variant="neutral"
-          title={<span className="inline-flex min-w-0 items-center gap-2">{msg.urgent ? <Tag size="sm" color="red" solid className="shrink-0">{T('Urgent', '緊急')}</Tag> : null}<span className="truncate">{b.text || T('Banner text', '橫幅文字')}</span></span>}
-          endContent={<Button size="xs" variant="link">{T('View details', '查看詳情')}</Button>}
-          dismissible onDismiss={() => {}} />
+        {alert}
         {/* the rest of the tWorkspace page, faded */}
         <div className="flex flex-col gap-2 p-4" aria-hidden>
           <div className="h-3 w-40 rounded bg-neutral-3" /><div className="h-3 w-full rounded bg-neutral-2" /><div className="h-3 w-5/6 rounded bg-neutral-2" />
@@ -88,7 +107,7 @@ export function ChannelPreview({ ch, msg, zh }: { ch: PreviewChannel; msg: Previ
       <div className="mx-auto flex w-full max-w-[720px] items-center justify-center rounded-lg bg-[rgb(0_0_0/0.35)] p-6">
         <div role="presentation" className="flex w-full max-w-[480px] flex-col overflow-hidden rounded-lg border border-border bg-surface-raised shadow-lg">
           <div className="flex min-w-0 items-center gap-2 border-b border-divider px-[var(--layout-space-loose)] py-[var(--layout-space-tight)]">
-            {msg.urgent ? <Tag size="sm" color="red" solid className="shrink-0">{T('Urgent', '緊急')}</Tag> : null}
+            {msg.prio === 'urgent' ? <PrioTag p="urgent" /> : null}
             <span className="truncate text-body-lg font-medium">{mm.title || <Placeholder>{T('Title', '標題')}</Placeholder>}</span>
           </div>
           <div className="mail-html tn-rich px-[var(--layout-space-loose)] py-[var(--layout-space-loose)] text-body" dangerouslySetInnerHTML={{ __html: mm.html || '<p style="color:#98a1b0">' + T('Content', '內容') + '</p>' }} />

@@ -1,5 +1,5 @@
 // Send flow state and rules: receivers, reach per channel, approvals and validation.
-import { tplHasWs,
+import { type WsPrio, tplHasWs,
   CAP, CH_ORDER, ICSD, LIM, ORGS, PMAP, SUPERVISOR, addMin, flatten, fromIso, fmtN, htmlToText, isExtPhone, joinList, plural,
   smsMax, smsWide, tplHasEmail, tplHasNotif, type Channel, type Group, type Person, type Tag, type Template,
 } from './data'
@@ -35,8 +35,8 @@ export interface Compose {
   wsModal: boolean; wsBanner: boolean
   // their own text, each in its own card in step 2 (2026-12-04): the banner's text and button, the modal's title, content, link and button
   wbText: string; wmTitle: string; wmHtml: string; wmText: string
-  // marked urgent: a red Urgent tag on the announcement, its banner and its modal (2026-12-04)
-  wsUrgent: boolean
+  // its priority (General / Important / Urgent, 2026-12-04; the modal is for urgent ones only) and the in-app notice
+  wsPrio: WsPrio; wsApp: boolean
   emailMode: 'same' | 'own'; subject: string; html: string; bodyText: string; htmlKey: number
   atts: Att[]; attErr: string
   sendMode: 'now' | 'schedule'; schedAt: string
@@ -54,7 +54,7 @@ export function blankCompose(): Compose {
     mode: 'new', editId: null, only: null, step: 1, maxStep: 1,
     receivers: [], pick: {}, smsCO: {}, smsPP: {},
     ch: { push: false, desktop: false, email: false, sms: false, workspace: false },
-    tplId: null, team: null, sender: '', title: '', content: '', smsText: '', dSender: '', dTitle: '', dContent: '', wTitle: '', wHtml: '', wText: '', wsModal: false, wsBanner: false, wbText: '', wmTitle: '', wmHtml: '', wmText: '', wsUrgent: false,
+    tplId: null, team: null, sender: '', title: '', content: '', smsText: '', dSender: '', dTitle: '', dContent: '', wTitle: '', wHtml: '', wText: '', wsModal: false, wsBanner: false, wbText: '', wmTitle: '', wmHtml: '', wmText: '', wsPrio: 'general', wsApp: false,
     emailMode: 'same', subject: '', html: '', bodyText: '', htmlKey: 0, atts: [], attErr: '',
     sendMode: 'now', schedAt: '', urgent: false, urgentReason: '', tried: {}, dirty: false, result: null,
   }
@@ -63,6 +63,8 @@ export function blankCompose(): Compose {
 // in ?ch=replace the 'desktop' channel is tNotice, which has its own title and content (not notification text)
 export const hasNotif = (c: Compose) => !!(c.ch.push || (c.ch.desktop && !WS_REPLACE))
 // tNotice picked: its own card in ?ch=add, Desktop notifications' slot in ?ch=replace
+// the modal counts only for urgent announcements
+export const wsModalOn = (c: Compose) => !!(c.wsModal && c.wsPrio === 'urgent')
 export const wsOn = (c: Compose) => !!(c.ch.workspace || (WS_REPLACE && c.ch.desktop))
 // SMS reaches employees only as a fallback when the device notification can't
 export const smsOn = (c: Compose) => !!(c.ch.push && c.ch.sms)
@@ -168,7 +170,7 @@ export function errs(c: Compose, groups: Group[]): Errs {
     // the top banner and the modal, when picked: every field is required
     const need = (k: keyof Errs, v: string, n: number) => { if (!v.trim()) e[k] = req; else if (v.length > n) e[k] = tooLong(n) }
     if (c.wsBanner) { need('wbtext', c.wbText, LIM.wbText) }
-    if (c.wsModal) { need('wmtitle', c.wmTitle, LIM.wmTitle); need('wmcontent', c.wmText, LIM.wmContent) }
+    if (c.wsModal && c.wsPrio === 'urgent') { need('wmtitle', c.wmTitle, LIM.wmTitle); need('wmcontent', c.wmText, LIM.wmContent) }
   }
   if (c.ch.desktop && !WS_REPLACE) {
     if (c.dSender.trim() && !SENDER_RE.test(c.dSender)) e.dsender = SENDER_ERR()

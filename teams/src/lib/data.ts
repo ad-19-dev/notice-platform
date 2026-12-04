@@ -55,6 +55,8 @@ export interface Group {
 export interface EmailBody { mode: 'same' | 'own'; subject?: string; html?: string; atts?: { name: string; size: number }[] }
 // tWorkspace announcement's top banner and modal text (study, 2026-12-04)
 // the banner's View details button is always there, not written (2026-12-04)
+// a tWorkspace announcement's priority (2026-12-04): General (neutral), Important (amber), Urgent (red)
+export type WsPrio = 'general' | 'important' | 'urgent'
 export interface WsBanner { text: string }
 // the modal's content is short formatted text (lists and links); its Acknowledge button is always there, not written
 export interface WsModal { title: string; html: string }
@@ -78,8 +80,8 @@ export interface Row {
   // Desktop notifications has its own text; on a message that also uses Mobile notifications, title/content above are the device text
   desk?: { sender: string; title: string; content: string } | null
   // tNotice's own text (study, 2026-11-24); modal / banner: also shown as a modal or top banner in tWorkspace (2026-12-03)
-  // urgent: marked urgent (red Urgent tag; 2026-12-04)
-  ws?: { title: string; html: string; modal?: boolean; banner?: boolean; urgent?: boolean; b?: WsBanner; m?: WsModal } | null
+  // prio: general / important / urgent (2026-12-04); app: also an in-app notice inside the apps on tWorkspace
+  ws?: { title: string; html: string; modal?: boolean; banner?: boolean; app?: boolean; prio?: WsPrio; b?: WsBanner; m?: WsModal } | null
   channels: Channel[]; sms: boolean; status: Status; created: string; sched: string | null
   total: number; ok: number; creator: string; aud: [string, string][]; email?: EmailBody | null
   // who last changed it (edited, resent, sent for approval again, canceled); the creator until someone does (2026-11-19)

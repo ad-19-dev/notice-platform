@@ -5,7 +5,7 @@ import {
   type Channel, type Group, type ListKind, type Match, type Row, type Status, type Tag, type Template,
 } from '../../lib/data'
 import {
-  approval, blankCompose, effEmailMode, errs, hasNotif, msgErr, multiPeople, reach, recvFlat, seedEmail, selChs, smsOn, wsOn,
+  approval, blankCompose, effEmailMode, errs, hasNotif, msgErr, multiPeople, reach, recvFlat, seedEmail, selChs, smsOn, wsOn, wsModalOn,
   stepOk, unresolved, type Compose,
 } from '../../lib/compose'
 import { WS_REPLACE } from '../../lib/variant'
@@ -226,7 +226,7 @@ export function makeSendCtl(get: () => SendState, set: (p: Partial<SendState> | 
         if (r.ws && (c.ch.workspace || (WS_REPLACE && c.ch.desktop))) { c.wTitle = r.ws.title; c.wHtml = r.ws.html; c.wText = htmlToText(r.ws.html); c.wsModal = !!r.ws.modal; c.wsBanner = !!r.ws.banner
           if (r.ws.b) c.wbText = r.ws.b.text
           if (r.ws.m) { c.wmTitle = r.ws.m.title; c.wmHtml = r.ws.m.html; c.wmText = htmlToText(r.ws.m.html) }
-          c.wsUrgent = !!r.ws.urgent }
+          c.wsPrio = r.ws.prio || 'general'; c.wsApp = !!r.ws.app }
         if (c.ch.desktop && !WS_REPLACE) { const d = r.desk || (c.ch.push ? null : r); c.dSender = d ? d.sender : r.sender; c.dTitle = d ? d.title : r.title; c.dContent = d ? d.content : r.content }
         // an Email that reuses the notification text starts from it
         if (c.ch.email && !(r.email && r.email.mode === 'own')) Object.assign(c, seedEmail(c, r.title, textToHtml(r.content)))
@@ -403,8 +403,8 @@ export function makeSendCtl(get: () => SendState, set: (p: Partial<SendState> | 
       const schedD = c.sendMode === 'schedule' ? fromIso(c.schedAt) : null, em = m.emailOut()
       const channels = CH_ORDER.filter(k => k !== 'sms' && c.ch[k])
       // tNotice study: Desktop notifications' own text only when it is Desktop notifications; tNotice keeps its own
-      const desk = c.ch.desktop && !WS_REPLACE, ws = wsOn(c) ? { title: c.wTitle.trim(), html: cleanHtml(c.wHtml), modal: c.wsModal, banner: c.wsBanner, urgent: c.wsUrgent,
-        b: c.wsBanner ? { text: c.wbText.trim() } : undefined, m: c.wsModal ? { title: c.wmTitle.trim(), html: cleanHtml(c.wmHtml) } : undefined } : null
+      const desk = c.ch.desktop && !WS_REPLACE, ws = wsOn(c) ? { title: c.wTitle.trim(), html: cleanHtml(c.wHtml), modal: wsModalOn(c), banner: c.wsBanner, app: c.wsApp, prio: c.wsPrio,
+        b: c.wsBanner ? { text: c.wbText.trim() } : undefined, m: wsModalOn(c) ? { title: c.wmTitle.trim(), html: cleanHtml(c.wmHtml) } : undefined } : null
       const why: string[] = []
       if (c.ch.push) why.push('app unregistered')
       if (c.ch.desktop && !WS_REPLACE) why.push('no desktop agent')
