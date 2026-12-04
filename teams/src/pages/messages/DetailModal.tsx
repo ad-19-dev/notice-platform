@@ -99,7 +99,7 @@ function DetailModalBody({ m, x, close, onDirty, resend }: { m: SendCtl; x: Rec;
   const init = React.useMemo(() => ({ v: { ...initVals(r, k), ...(resend ? { at: '' } : {}) }, tags: (resend && resend.tags) || tagsFor(r, k) }), [r.id, k, r.fresh])
   const [v, setV] = React.useState<Vals>(init.v), [tags, setTags] = React.useState<RTag[]>(init.tags)
   const [tried, setTried] = React.useState(false), [seed, setSeed] = React.useState(0)
-  const [ri, setRi] = React.useState<RiState>({ type: 'person', q: '', open: false, exp: null })
+  const [ri, setRi] = React.useState<RiState>({ type: WS_ADD ? 'group' : 'person', q: '', open: false, exp: null })
   // Mobile notifications (SMS): which phones get the SMS, per audience row (the send flow's two columns)
   const initPh = React.useMemo(() => r.chPhones || { co: {}, pp: {} }, [r.id, r.fresh])
   const [ph, setPh] = React.useState(initPh)

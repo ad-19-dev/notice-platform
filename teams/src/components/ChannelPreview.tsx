@@ -71,11 +71,11 @@ export function ChannelPreview({ ch, msg, zh }: { ch: PreviewChannel; msg: Previ
     const alert = (
       <Alert placement={app ? 'inline' : 'fixed'} variant="neutral" className={tone}
         // the DS keeps an Alert's title to one line; the in-app notice text can be longer, so it goes in the description
-        // (which wraps) under the priority tag
+        // (which wraps), with the priority tag inline before it: a long text goes on to a second line from the left edge
         title={app
-          ? (p !== 'general' ? <PrioTag p={p} /> : undefined)
+          ? undefined
           : <span className="inline-flex min-w-0 items-center gap-2">{p !== 'general' ? <PrioTag p={p} /> : null}<span className="truncate">{b.text || T('Banner text', '橫幅文字')}</span></span>}
-        description={app ? (msg.a?.text || T('Notice text', '公告文字')) : undefined}
+        description={app ? <span className="text-foreground">{p !== 'general' ? <PrioTag p={p} className="mr-2 align-middle" /> : null}{msg.a?.text || T('Notice text', '公告文字')}</span> : undefined}
         endContent={<Button size="xs" variant="link">{T('View details', '查看詳情')}</Button>}
         dismissible onDismiss={() => {}} />
     )

@@ -158,7 +158,7 @@ function GroupList({ m }: { m: GCtl }) {
           rowActions={(g: Group) => <GroupMenu m={m} g={g} />}
           emptyState={<Empty icon={BookUser} title={(WS_ADD ? L('No matching recipient lists', '找不到符合的收件人清單') : L('No matching groups', '找不到符合的群組'))} description={L('Try another search.', '換個關鍵字試試。')} action={<Button onClick={() => m.set({ q: '' })}>{L('Show all', '顯示全部')}</Button>} />} />
       </div>
-      <span className="text-body text-fg-secondary">{rows.length === nAll ? P(nAll, 'group', '個群組') : L(rows.length + ' of ' + nAll, rows.length + ' / ' + nAll + ' 個群組')}</span>
+      <span className="text-body text-fg-secondary">{rows.length === nAll ? (WS_ADD ? P(nAll, 'recipient list', '份收件人清單') : P(nAll, 'group', '個群組')) : L(rows.length + ' of ' + nAll, rows.length + ' / ' + nAll + ' 個群組')}</span>
     </div>
   )
 }

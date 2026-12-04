@@ -125,6 +125,25 @@ export const ORGS: Org[] = [
   { code: 'ITIS', no: '72018A', name: 'IT Infrastructure Services', count: 140 },
   { code: 'HRCB', no: '83002A', name: 'HR Compensation and Benefits', count: 64 },
 ]
+// sites (2026-12-04): one org per fab or site, for ICSD_Notice's site recipient lists (All sites and the regions)
+export const SITE_ORGS: Org[] = [
+  { code: 'F12A', no: '12011A', name: 'Fab 12A Hsinchu', count: 420 },
+  { code: 'F12B', no: '12012A', name: 'Fab 12B Hsinchu', count: 310 },
+  { code: 'F14', no: '14011A', name: 'Fab 14 Tainan', count: 460 },
+  { code: 'F15', no: '15011A', name: 'Fab 15 Taichung', count: 440 },
+  { code: 'F18', no: '18011A', name: 'Fab 18 Tainan', count: 480 },
+  { code: 'F20', no: '20011A', name: 'Fab 20 Hsinchu Baoshan', count: 180 },
+  { code: 'F22', no: '22011A', name: 'Fab 22 Kaohsiung', count: 160 },
+  { code: 'AP3', no: '63011A', name: 'Advanced Backend Fab 3 Longtan', count: 140 },
+  { code: 'AP6', no: '66011A', name: 'Advanced Backend Fab 6 Zhunan', count: 150 },
+  { code: 'F10', no: '10011A', name: 'Fab 10 Shanghai', count: 120 },
+  { code: 'F16', no: '16011A', name: 'Fab 16 Nanjing', count: 130 },
+  { code: 'F21', no: '21011A', name: 'Fab 21 Arizona', count: 170 },
+  { code: 'F23', no: '23011A', name: 'Fab 23 Kumamoto', count: 110 },
+  { code: 'F24', no: '24011A', name: 'Fab 24 Dresden', count: 90 },
+  { code: 'F11', no: '11011A', name: 'Fab 11 WaferTech Camas', count: 100 },
+]
+ORGS.push(...SITE_ORGS)
 
 function initials(en: string) { const a = en.split(' '); return ((a[0] || '').charAt(0) + (a[1] || '').charAt(0)).toUpperCase() }
 type PRow = [string, string, string, string, string, string, string, string, string, string, number, number]
@@ -517,7 +536,21 @@ TEMPLATES.push(
 )
 const TPL_TEAM: Record<string, string> = { t1: 'tm2', t3: 'tm2', t2: 'tm3', t4: 'tm1', t8: 'tm1', t9: 'tm1', t5: 'tm5', t12: 'tm4', t13: 'tm4', t14: 'tm6', t15: 'tm6', t16: 'tm6', t17: 'tm6', t18: 'tm6' }
 TEMPLATES.forEach(t => { t.team = TPL_TEAM[t.id] || null })
-const GROUP_TEAM: Record<string, string> = { g1: 'tm2', g2: 'tm1', g3: 'tm1', g4: 'tm3', g6: 'tm4', g7: 'tm5' }
+// ICSD_Notice's recipient lists (2026-12-04): All sites, the two regions (each an org per site, kept as added), and
+// three lists of people
+GROUPS.push(
+  { id: 'gi1', name: 'All sites', desc: 'Every fab and site, in Taiwan and overseas.', count: 3460, updated: '2026/12/04 09:40', creator: 'p14', role: 'Editor', aud: [{ key: 'o:F12A', type: 'org' as const, id: 'F12A' }, { key: 'o:F12B', type: 'org' as const, id: 'F12B' }, { key: 'o:F14', type: 'org' as const, id: 'F14' }, { key: 'o:F15', type: 'org' as const, id: 'F15' }, { key: 'o:F18', type: 'org' as const, id: 'F18' }, { key: 'o:F20', type: 'org' as const, id: 'F20' }, { key: 'o:F22', type: 'org' as const, id: 'F22' }, { key: 'o:AP3', type: 'org' as const, id: 'AP3' }, { key: 'o:AP6', type: 'org' as const, id: 'AP6' }, { key: 'o:F10', type: 'org' as const, id: 'F10' }, { key: 'o:F16', type: 'org' as const, id: 'F16' }, { key: 'o:F21', type: 'org' as const, id: 'F21' }, { key: 'o:F23', type: 'org' as const, id: 'F23' }, { key: 'o:F24', type: 'org' as const, id: 'F24' }, { key: 'o:F11', type: 'org' as const, id: 'F11' }] },
+  { id: 'gi2', name: 'Taiwan sites', desc: 'Fabs and backend sites in Taiwan.', count: 2740, updated: '2026/12/02 16:10', creator: 'p14', role: 'Editor', aud: [{ key: 'o:F12A', type: 'org' as const, id: 'F12A' }, { key: 'o:F12B', type: 'org' as const, id: 'F12B' }, { key: 'o:F14', type: 'org' as const, id: 'F14' }, { key: 'o:F15', type: 'org' as const, id: 'F15' }, { key: 'o:F18', type: 'org' as const, id: 'F18' }, { key: 'o:F20', type: 'org' as const, id: 'F20' }, { key: 'o:F22', type: 'org' as const, id: 'F22' }, { key: 'o:AP3', type: 'org' as const, id: 'AP3' }, { key: 'o:AP6', type: 'org' as const, id: 'AP6' }] },
+  { id: 'gi3', name: 'Overseas sites', desc: 'Fabs in China, the US, Japan and Germany.', count: 720, updated: '2026/12/02 16:05', creator: 'p14', role: 'Editor', aud: [{ key: 'o:F10', type: 'org' as const, id: 'F10' }, { key: 'o:F16', type: 'org' as const, id: 'F16' }, { key: 'o:F21', type: 'org' as const, id: 'F21' }, { key: 'o:F23', type: 'org' as const, id: 'F23' }, { key: 'o:F24', type: 'org' as const, id: 'F24' }, { key: 'o:F11', type: 'org' as const, id: 'F11' }] },
+  { id: 'gi4', name: 'IT site coordinators', desc: 'The IT contact at each site, for outages and maintenance.', count: 32, updated: '2026/11/27 10:30', creator: 'p11', role: 'Editor' },
+  { id: 'gi5', name: 'Network on-call', desc: 'Network engineers on call this month.', count: 12, updated: '2026/11/20 08:50', creator: 'p21', role: 'Editor' },
+)
+GSEED.gi1 = { m: [], fill: [null], col: [['p14', 'Owner'], ['p11', 'Editor'], ['p01', 'Editor']] }
+GSEED.gi2 = { m: [], fill: [null], col: [['p14', 'Owner'], ['p01', 'Editor']] }
+GSEED.gi3 = { m: [], fill: [null], col: [['p14', 'Owner'], ['p01', 'Editor']] }
+GSEED.gi4 = { m: ['p11', 'p14', 'p21'], fill: ['F12A', 'F12B', 'F14', 'F15', 'F18', 'F20', 'F22', 'AP3', 'AP6', 'F10', 'F16', 'F21', 'F23', 'F24', 'F11'], col: [['p11', 'Owner'], ['p14', 'Editor'], ['p01', 'Editor']] }
+GSEED.gi5 = { m: ['p21', 'p14'], fill: ['ITIS'], col: [['p21', 'Owner'], ['p01', 'Viewer']] }
+const GROUP_TEAM: Record<string, string> = { g1: 'tm2', g2: 'tm1', g3: 'tm1', g4: 'tm3', g6: 'tm4', g7: 'tm5', gi1: 'tm6', gi2: 'tm6', gi3: 'tm6', gi4: 'tm6', gi5: 'tm6' }
 GROUPS.forEach(g => { g.team = GROUP_TEAM[g.id] || null })
 
 // More of your own messages, covering each case: personal and team, every status, every channel mix,

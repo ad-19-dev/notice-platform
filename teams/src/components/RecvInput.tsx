@@ -134,7 +134,8 @@ export function RecvInput({ id, ri, setRi, groups, excludeGroup, bad, isAdded, o
   return (
     <div className="flex flex-col gap-1">
       <div className="flex flex-wrap items-start gap-2">
-        <div className="w-32 shrink-0">
+        {/* wide enough for "Saved recipients" in version A (2026-12-04) */}
+        <div className={cn(WS_ADD && !noGroups ? 'w-44' : 'w-32', 'shrink-0')}>
           <Select
             aria-label={L('Audience type', '收件人類型')}
             value={ri.type}

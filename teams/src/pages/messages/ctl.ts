@@ -48,7 +48,7 @@ export interface SendState {
 export const initSend = (): SendState => ({
   // fd: All time for now, for this week's usability tests (the spec stays at the last 2 weeks)
   view: 'list', q: '', fs: [], fch: [], fd: 0, page: 1, det: null, ns: null, cf: null, rs: null, resend: null,
-  c: blankCompose(), ri: { type: 'person', q: '', open: false, exp: null }, rf: '',
+  c: blankCompose(), ri: { type: WS_ADD ? 'group' : 'person', q: '', open: false, exp: null }, rf: '',
   imp: null, num: null, sg: null, stpl: null, tp: null, unr: false, gp: null,
 })
 
@@ -286,7 +286,7 @@ export function makeSendCtl(get: () => SendState, set: (p: Partial<SendState> | 
       const add: Tag[] = ids.filter(id => !s.c.receivers.some(t => t.key === 'g:' + id)).map(id => ({ key: 'g:' + id, type: 'group' as const, id }))
       m.setC({ receivers: s.c.receivers.concat(add) })
       set({ gp: null })
-      flash(L('Added ', '已加入 ') + P(add.length, 'group', '個群組'))
+      flash(L('Added ', '已加入 ') + (WS_ADD ? P(add.length, 'recipient list', '份收件人清單') : P(add.length, 'group', '個群組')))
     },
 
     // ---------- channels and message ----------
