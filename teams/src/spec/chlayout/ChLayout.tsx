@@ -105,18 +105,19 @@ function OptionA() {
 function OptionB() {
   const { s, set, toggle } = useSt()
   return (
-    <div className="flex flex-col divide-y divide-divider overflow-hidden rounded-lg border border-border">
+    // no outer frame (2026-12-04): the rows are split by dividers only
+    <div className="flex flex-col divide-y divide-divider border-y border-divider">
       {CHS.map(c => {
         const on = s.ch[c.k], id = 'b-' + c.k, opts = c.k === 'workspace' ? <WsOptions s={s} set={set} /> : c.k === 'push' ? <MobileOptions s={s} set={set} /> : null
         return (
           <div key={c.k} className={cn(on && 'bg-primary-subtle/30')}>
-            <label htmlFor={id} className="flex cursor-pointer items-start gap-3 px-[var(--layout-space-loose)] py-3 hover:bg-neutral-hover/50">
+            <label htmlFor={id} className="flex cursor-pointer items-start gap-3 px-3 py-3 hover:bg-neutral-hover/50">
               <Checkbox id={id} checked={on} onCheckedChange={() => toggle(c.k)} aria-label={c.name} className="mt-0.5" />
               <IconBox icon={c.icon} tone={on ? 'info' : 'neutral'} />
               <Two a={c.name} b={c.desc} strong className="flex-1 [&>span:first-child]:font-semibold [&>span:last-child]:whitespace-normal" />
             </label>
             {/* its options, indented under its name */}
-            {on && opts ? <div className="pb-[var(--layout-space-tight)] pl-[calc(var(--layout-space-loose)+68px)] pr-[var(--layout-space-loose)]"><Frame>{opts}</Frame></div> : null}
+            {on && opts ? <div className="pb-[var(--layout-space-tight)] pl-[calc(12px+68px)] pr-3"><Frame>{opts}</Frame></div> : null}
           </div>
         )
       })}

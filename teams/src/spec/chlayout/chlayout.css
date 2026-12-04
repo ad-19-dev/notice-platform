@@ -1,0 +1,2 @@
+/* this comparison sits on white like the prototype's own pages, so the two layouts compare as they'd look (2026-12-04) */
+html, body { background: var(--spec-surface); }
