@@ -225,7 +225,8 @@ export function makeSendCtl(get: () => SendState, set: (p: Partial<SendState> | 
         // tNotice (study): its own title and formatted content
         if (r.ws && (c.ch.workspace || (WS_REPLACE && c.ch.desktop))) { c.wTitle = r.ws.title; c.wHtml = r.ws.html; c.wText = htmlToText(r.ws.html); c.wsModal = !!r.ws.modal; c.wsBanner = !!r.ws.banner
           if (r.ws.b) { c.wbText = r.ws.b.text; c.wbBtn = r.ws.b.btn }
-          if (r.ws.m) { c.wmTitle = r.ws.m.title; c.wmContent = r.ws.m.content; c.wmLink = r.ws.m.link; c.wmBtn = r.ws.m.btn } }
+          if (r.ws.m) { c.wmTitle = r.ws.m.title; c.wmHtml = r.ws.m.html; c.wmText = htmlToText(r.ws.m.html) }
+          c.wsUrgent = !!r.ws.urgent }
         if (c.ch.desktop && !WS_REPLACE) { const d = r.desk || (c.ch.push ? null : r); c.dSender = d ? d.sender : r.sender; c.dTitle = d ? d.title : r.title; c.dContent = d ? d.content : r.content }
         // an Email that reuses the notification text starts from it
         if (c.ch.email && !(r.email && r.email.mode === 'own')) Object.assign(c, seedEmail(c, r.title, textToHtml(r.content)))
@@ -370,7 +371,7 @@ export function makeSendCtl(get: () => SendState, set: (p: Partial<SendState> | 
       // tNotice (study): filled from the template's email subject and formatted body (templates have no tNotice text of their own)
       const wsT = t.ws && (t.ws.title.trim() || t.ws.html.trim()) ? t.ws : null
       // its banner and modal text too, when the template has them (2026-12-04)
-      const bm = wsT && wsOn(c) ? { ...(wsT.b ? { wbText: wsT.b.text, wbBtn: wsT.b.btn } : {}), ...(wsT.m ? { wmTitle: wsT.m.title, wmContent: wsT.m.content, wmLink: wsT.m.link, wmBtn: wsT.m.btn } : {}) } : {}
+      const bm = wsT && wsOn(c) ? { ...(wsT.b ? { wbText: wsT.b.text, wbBtn: wsT.b.btn } : {}), ...(wsT.m ? { wmTitle: wsT.m.title, wmHtml: wsT.m.html, wmText: htmlToText(wsT.m.html) } : {}) } : {}
       const ws = wsOn(c) ? { ...(wsT ? { wTitle: wsT.title, wHtml: wsT.html, wText: htmlToText(wsT.html) } : { wTitle: sub, wHtml: body, wText: htmlToText(body) }), ...bm } : {}
       m.setC({ tplId: t.id, sender: t.sender || c.sender, title: t.title || '', content: t.content || '', dSender: d.sender || c.dSender, dTitle: d.title, dContent: d.content, smsText: t.sms || '', emailMode: own ? 'own' : 'same', ...seedEmail(c, sub, body), ...ws })
       set({ tp: null, cf: null })
@@ -402,8 +403,8 @@ export function makeSendCtl(get: () => SendState, set: (p: Partial<SendState> | 
       const schedD = c.sendMode === 'schedule' ? fromIso(c.schedAt) : null, em = m.emailOut()
       const channels = CH_ORDER.filter(k => k !== 'sms' && c.ch[k])
       // tNotice study: Desktop notifications' own text only when it is Desktop notifications; tNotice keeps its own
-      const desk = c.ch.desktop && !WS_REPLACE, ws = wsOn(c) ? { title: c.wTitle.trim(), html: cleanHtml(c.wHtml), modal: c.wsModal, banner: c.wsBanner,
-        b: c.wsBanner ? { text: c.wbText.trim(), btn: c.wbBtn.trim() } : undefined, m: c.wsModal ? { title: c.wmTitle.trim(), content: c.wmContent.trim(), link: c.wmLink.trim(), btn: c.wmBtn.trim() } : undefined } : null
+      const desk = c.ch.desktop && !WS_REPLACE, ws = wsOn(c) ? { title: c.wTitle.trim(), html: cleanHtml(c.wHtml), modal: c.wsModal, banner: c.wsBanner, urgent: c.wsUrgent,
+        b: c.wsBanner ? { text: c.wbText.trim(), btn: c.wbBtn.trim() } : undefined, m: c.wsModal ? { title: c.wmTitle.trim(), html: cleanHtml(c.wmHtml) } : undefined } : null
       const why: string[] = []
       if (c.ch.push) why.push('app unregistered')
       if (c.ch.desktop && !WS_REPLACE) why.push('no desktop agent')

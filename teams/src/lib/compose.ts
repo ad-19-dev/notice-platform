@@ -34,7 +34,9 @@ export interface Compose {
   // tWorkspace announcement can also show as a modal in tWorkspace and as a banner pinned to its top (2026-12-03)
   wsModal: boolean; wsBanner: boolean
   // their own text, each in its own card in step 2 (2026-12-04): the banner's text and button, the modal's title, content, link and button
-  wbText: string; wbBtn: string; wmTitle: string; wmContent: string; wmLink: string; wmBtn: string
+  wbText: string; wbBtn: string; wmTitle: string; wmHtml: string; wmText: string
+  // marked urgent: a red Urgent tag on the announcement, its banner and its modal (2026-12-04)
+  wsUrgent: boolean
   emailMode: 'same' | 'own'; subject: string; html: string; bodyText: string; htmlKey: number
   atts: Att[]; attErr: string
   sendMode: 'now' | 'schedule'; schedAt: string
@@ -52,7 +54,7 @@ export function blankCompose(): Compose {
     mode: 'new', editId: null, only: null, step: 1, maxStep: 1,
     receivers: [], pick: {}, smsCO: {}, smsPP: {},
     ch: { push: false, desktop: false, email: false, sms: false, workspace: false },
-    tplId: null, team: null, sender: '', title: '', content: '', smsText: '', dSender: '', dTitle: '', dContent: '', wTitle: '', wHtml: '', wText: '', wsModal: false, wsBanner: false, wbText: '', wbBtn: 'View details', wmTitle: '', wmContent: '', wmLink: 'View full notice', wmBtn: 'Acknowledge',
+    tplId: null, team: null, sender: '', title: '', content: '', smsText: '', dSender: '', dTitle: '', dContent: '', wTitle: '', wHtml: '', wText: '', wsModal: false, wsBanner: false, wbText: '', wbBtn: 'View details', wmTitle: '', wmHtml: '', wmText: '', wsUrgent: false,
     emailMode: 'same', subject: '', html: '', bodyText: '', htmlKey: 0, atts: [], attErr: '',
     sendMode: 'now', schedAt: '', urgent: false, urgentReason: '', tried: {}, dirty: false, result: null,
   }
@@ -130,7 +132,7 @@ export const emailTooBig = (c: Compose) => new Blob([c.html || '']).size > LIM.m
 // Mobile notifications has no title: where one is still needed (the list), it's the first line of the content
 export const pushTitle = (content: string) => content.split('\n').map(x => x.trim()).find(Boolean) || ''
 
-export type Errs = Partial<Record<'recv' | 'ch' | 'ext' | 'extp' | 'sender' | 'title' | 'content' | 'dsender' | 'dtitle' | 'dcontent' | 'wtitle' | 'wbody' | 'wbtext' | 'wbbtn' | 'wmtitle' | 'wmcontent' | 'wmlink' | 'wmbtn' | 'sms' | 'subject' | 'body' | 'sched' | 'urgent' | 'phone', string>>
+export type Errs = Partial<Record<'recv' | 'ch' | 'ext' | 'extp' | 'sender' | 'title' | 'content' | 'dsender' | 'dtitle' | 'dcontent' | 'wtitle' | 'wbody' | 'wbtext' | 'wbbtn' | 'wmtitle' | 'wmcontent' | 'sms' | 'subject' | 'body' | 'sched' | 'urgent' | 'phone', string>>
 export function errs(c: Compose, groups: Group[]): Errs {
   const e: Errs = {}, lim = LIM.push, total = recvFlat(c, groups)
   const totalN = total.people.length + total.ext.length
@@ -166,7 +168,7 @@ export function errs(c: Compose, groups: Group[]): Errs {
     // the top banner and the modal, when picked: every field is required
     const need = (k: keyof Errs, v: string, n: number) => { if (!v.trim()) e[k] = req; else if (v.length > n) e[k] = tooLong(n) }
     if (c.wsBanner) { need('wbtext', c.wbText, LIM.wbText); need('wbbtn', c.wbBtn, LIM.wbBtn) }
-    if (c.wsModal) { need('wmtitle', c.wmTitle, LIM.wmTitle); need('wmcontent', c.wmContent, LIM.wmContent); need('wmlink', c.wmLink, LIM.wmLink); need('wmbtn', c.wmBtn, LIM.wmBtn) }
+    if (c.wsModal) { need('wmtitle', c.wmTitle, LIM.wmTitle); need('wmcontent', c.wmText, LIM.wmContent) }
   }
   if (c.ch.desktop && !WS_REPLACE) {
     if (c.dSender.trim() && !SENDER_RE.test(c.dSender)) e.dsender = SENDER_ERR()
@@ -199,10 +201,10 @@ export function errs(c: Compose, groups: Group[]): Errs {
 export function stepOk(n: number, e: Errs) {
   // people a channel can't reach are only a notice (the red line under Channels), never a reason to stop on this step
   if (n === 1) return !e.recv && !e.ch && !e.urgent && !e.phone && !e.ext && !e.extp
-  if (n === 2) return !e.sender && !e.title && !e.content && !e.dsender && !e.dtitle && !e.dcontent && !e.wtitle && !e.wbody && !e.wbtext && !e.wbbtn && !e.wmtitle && !e.wmcontent && !e.wmlink && !e.wmbtn && !e.sms && !e.subject && !e.body
+  if (n === 2) return !e.sender && !e.title && !e.content && !e.dsender && !e.dtitle && !e.dcontent && !e.wtitle && !e.wbody && !e.wbtext && !e.wbbtn && !e.wmtitle && !e.wmcontent && !e.sms && !e.subject && !e.body
   return !e.sched
 }
-export const msgErr = (e: Errs) => e.sender || e.title || e.content || e.dsender || e.dtitle || e.dcontent || e.wtitle || e.wbody || e.wbtext || e.wbbtn || e.wmtitle || e.wmcontent || e.wmlink || e.wmbtn || e.sms || e.subject || e.body
+export const msgErr = (e: Errs) => e.sender || e.title || e.content || e.dsender || e.dtitle || e.dcontent || e.wtitle || e.wbody || e.wbtext || e.wbbtn || e.wmtitle || e.wmcontent || e.sms || e.subject || e.body
 
 // which parts of the message a template fills, given the channels picked
 export function tplFit(c: Compose, t: Template) {

@@ -16,9 +16,10 @@ export function MailHtml({ html, className }: { html: string; className?: string
 
 // rich (tNotice, 2026-11-24): also pictures and tables, styled by richtext.css (no headings or quotes for now: a
 // heading is a bold line of its own)
-export function RichText({ id, seedKey, html, onInput, error, placeholder, label, readOnly, rich }: {
+// mini (tWorkspace modal, 2026-12-04): only a link, a bulleted list and a numbered list, in a shorter box
+export function RichText({ id, seedKey, html, onInput, error, placeholder, label, readOnly, rich, mini }: {
   id: string; seedKey: string | number; html: string; onInput: (html: string, text: string) => void
-  error?: boolean; placeholder?: string; label: string; readOnly?: boolean; rich?: boolean
+  error?: boolean; placeholder?: string; label: string; readOnly?: boolean; rich?: boolean; mini?: boolean
 }) {
   const ref = React.useRef<HTMLDivElement>(null)
   const [fmt, setFmt] = React.useState<Record<string, boolean>>({})
@@ -98,10 +99,12 @@ export function RichText({ id, seedKey, html, onInput, error, placeholder, label
   return (
     <div className={cn('w-full overflow-hidden rounded-md border bg-surface focus-within:border-primary', error ? 'border-error' : 'border-border hover:border-border-hover')} data-err={error ? '' : undefined}>
       <div role="toolbar" aria-label={L('Formatting', '格式')} className="flex flex-wrap items-center gap-0.5 border-b border-divider bg-neutral-1 px-1 py-1">
-        {tb('bold', L('Bold (Ctrl+B)', '粗體 (Ctrl+B)'), Bold, fmt.bold)}
-        {tb('italic', L('Italic (Ctrl+I)', '斜體 (Ctrl+I)'), Italic, fmt.italic)}
-        {tb('underline', L('Underline (Ctrl+U)', '底線 (Ctrl+U)'), Underline, fmt.underline)}
-        <ButtonDivider />
+        {mini ? null : <>
+          {tb('bold', L('Bold (Ctrl+B)', '粗體 (Ctrl+B)'), Bold, fmt.bold)}
+          {tb('italic', L('Italic (Ctrl+I)', '斜體 (Ctrl+I)'), Italic, fmt.italic)}
+          {tb('underline', L('Underline (Ctrl+U)', '底線 (Ctrl+U)'), Underline, fmt.underline)}
+          <ButtonDivider />
+        </>}
         <Popover open={!!link} onOpenChange={o => { if (!o) setLink(null) }}>
           <PopoverAnchor asChild>
             <span><Button variant="text" size="sm" iconOnly startIcon={Link2} aria-label={L('Link', '連結')} pressed={!!fmt.link} onMouseDown={hold} onClick={openLink} /></span>
@@ -123,20 +126,20 @@ export function RichText({ id, seedKey, html, onInput, error, placeholder, label
         <ButtonDivider />
         {tb('insertUnorderedList', L('Bulleted list', '項目符號'), List, fmt.ul)}
         {tb('insertOrderedList', L('Numbered list', '編號清單'), ListOrdered, fmt.ol)}
-        <ButtonDivider />
+        {mini ? null : <ButtonDivider />}
         {rich ? <>
           <Button variant="text" size="sm" iconOnly startIcon={ImagePlus} aria-label={L('Insert picture', '插入圖片')} onMouseDown={e => { hold(e); keep() }} onClick={() => file.current?.click()} />
           <Button variant="text" size="sm" iconOnly startIcon={Table} aria-label={L('Insert table', '插入表格')} onMouseDown={e => { hold(e); keep() }} onClick={addTable} />
           <input ref={file} type="file" accept="image/*" hidden onChange={e => { addImage(e.target.files?.[0]); e.target.value = '' }} />
           <ButtonDivider />
         </> : null}
-        {tb('removeFormat', L('Clear formatting', '清除格式'), RemoveFormatting, false)}
+        {mini ? null : tb('removeFormat', L('Clear formatting', '清除格式'), RemoveFormatting, false)}
       </div>
       <div className="relative">
         {empty ? <div className="pointer-events-none absolute left-3 top-2.5 text-body text-fg-muted" aria-hidden>{placeholder}</div> : null}
         <div
           ref={ref} id={id} data-rte contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label={label} aria-invalid={error || undefined}
-          className={cn('mail-html min-h-48 px-3 py-2 text-body outline-none', rich && 'tn-rich max-h-[520px] overflow-y-auto')}
+          className={cn('mail-html px-3 py-2 text-body outline-none', mini ? 'tn-rich min-h-24' : 'min-h-48', rich && 'tn-rich max-h-[520px] overflow-y-auto')}
           onInput={commit} onKeyUp={sync} onMouseUp={sync}
           onPaste={e => { const t = e.clipboardData.getData('text/plain'); e.preventDefault(); document.execCommand('insertText', false, t) }}
         />

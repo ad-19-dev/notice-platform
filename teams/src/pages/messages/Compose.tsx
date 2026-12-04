@@ -210,6 +210,11 @@ function Step1({ m, e }: { m: SendCtl; e: Errs }) {
             // tWorkspace announcement also as a modal in tWorkspace and / or a banner pinned to its top (2026-12-03);
             // the same light grey frame as Mobile notifications' delivery method, and first, as its card is
             <div className="flex flex-col gap-3 rounded-lg border border-divider bg-[var(--color-neutral-1)] p-[var(--layout-space-tight)]">
+              {/* urgent (2026-12-04): a red Urgent tag on the announcement, and on its banner and modal */}
+              <Checkbox checked={c.wsUrgent} onCheckedChange={v => m.setC({ wsUrgent: !!v })}
+                label={<span className="font-semibold">{L('Urgent', '緊急')}</span>}
+                description={L('Marked with a red Urgent tag on the announcement, its banner and its modal.', '公告、橫幅和彈出視窗都會加上紅色的「Urgent」標籤。')} />
+              <div className="border-t border-divider" />
               <span className="flex flex-col gap-0.5">
                 <span className="text-body font-semibold">{L('Also show in tWorkspace', '同時顯示在 tWorkspace')}</span>
                 <span className="text-body text-fg-secondary">{L('Optional. The announcement is always posted; pick where else people see it.', '選填。公告一定會發布，可再選擇要顯示的位置。')}</span>
@@ -478,11 +483,12 @@ function WsBannerBlock({ m, show }: { m: SendCtl; show: (k: keyof Errs, v: strin
 function WsModalBlock({ m, show }: { m: SendCtl; show: (k: keyof Errs, v: string, n: number) => string }) {
   const c = m.s.c
   return (
-    <FormatBlock title={L('Modal', '彈出視窗')} icon={AppWindow} desc={L('Opens when people open tWorkspace, until they acknowledge it. Its link opens the full announcement.', '使用者開啟 tWorkspace 時彈出，直到按下確認。連結會開啟完整公告。')}>
+    <FormatBlock title={L('Modal', '彈出視窗')} icon={AppWindow} desc={L('Opens when people open tWorkspace, until they acknowledge it.', '使用者開啟 tWorkspace 時彈出，直到按下確認。')}>
       <WsField m={m} id="f-wmtitle" label={L('Title', '標題')} k="wmTitle" v={c.wmTitle} lim={LIM.wmTitle} err={show('wmtitle', c.wmTitle, LIM.wmTitle)} />
-      <WsField m={m} id="f-wmcontent" area label={L('Content', '內容')} k="wmContent" v={c.wmContent} lim={LIM.wmContent} err={show('wmcontent', c.wmContent, LIM.wmContent)} />
-      <WsField m={m} id="f-wmlink" label={L('Link text', '連結文字')} k="wmLink" v={c.wmLink} lim={LIM.wmLink} err={show('wmlink', c.wmLink, LIM.wmLink)} />
-      <WsField m={m} id="f-wmbtn" label={L('Button label', '按鈕文字')} k="wmBtn" v={c.wmBtn} lim={LIM.wmBtn} err={show('wmbtn', c.wmBtn, LIM.wmBtn)} />
+      {/* short formatted content: links and lists (2026-12-04); the Acknowledge button is always there, so it isn't written */}
+      <FormField id="f-wmbody" label={L('Content', '內容')} required count={c.wmText.trim().length + ' / ' + LIM.wmContent} over={c.wmText.trim().length > LIM.wmContent} hint={L('Supports links and lists. The Acknowledge button is always there.', '支援連結和清單。「Acknowledge」按鈕固定會有。')} error={show('wmcontent', c.wmText, LIM.wmContent)}>
+        <RichText id="f-wmbody" mini seedKey={'wm-' + c.htmlKey} html={c.wmHtml} label={L('Content', '內容')} error={!!show('wmcontent', c.wmText, LIM.wmContent)} onInput={(h, t) => m.setC({ wmHtml: h, wmText: t.trim() ? t : '' })} />
+      </FormField>
     </FormatBlock>
   )
 }
@@ -525,7 +531,7 @@ function Preview({ c, counts }: { c: Compose; counts: Partial<Record<PreviewChan
   const [cur, setCur] = React.useState<PreviewChannel>(chs[0])
   const k = chs.indexOf(cur) >= 0 ? cur : chs[0]
   if (!k) return null
-  const d = k === 'desktop', msg = { sender: (d ? c.dSender : c.sender).trim(), title: d ? c.dTitle.trim() : c.title.trim(), content: (d ? c.dContent : c.content).trim(), smsText: c.smsText.trim(), subject: c.subject.trim(), html: cleanHtml(c.html), wTitle: c.wTitle.trim(), wHtml: cleanHtml(c.wHtml), b: { text: c.wbText.trim(), btn: c.wbBtn.trim() }, m: { title: c.wmTitle.trim(), content: c.wmContent.trim(), link: c.wmLink.trim(), btn: c.wmBtn.trim() } }
+  const d = k === 'desktop', msg = { sender: (d ? c.dSender : c.sender).trim(), title: d ? c.dTitle.trim() : c.title.trim(), content: (d ? c.dContent : c.content).trim(), smsText: c.smsText.trim(), subject: c.subject.trim(), html: cleanHtml(c.html), wTitle: c.wTitle.trim(), wHtml: cleanHtml(c.wHtml), b: { text: c.wbText.trim(), btn: c.wbBtn.trim() }, m: { title: c.wmTitle.trim(), html: cleanHtml(c.wmHtml) }, urgent: wsOn(c) && c.wsUrgent }
   const nameOf = (x: PreviewChannel) => x === 'sms' ? 'SMS' : x === 'wsbanner' ? L('Top banner', '置頂橫幅') : x === 'wsmodal' ? L('Modal', '彈出視窗') : x === 'workspace' ? CHN[WS_REPLACE ? 'desktop' : 'workspace'].name : CHN[x].name
   return (
     <div className="flex flex-col gap-[var(--layout-space-tight)] rounded-md border border-divider p-[var(--layout-space-tight)]">
