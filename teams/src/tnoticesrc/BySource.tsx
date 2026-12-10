@@ -18,7 +18,7 @@ import {
   TooltipTrigger, cn, toast, useIsNarrowViewport,
 } from '@qijenchen/design-system'
 import {
-  ArrowLeft, CalendarCheck, CalendarPlus, CheckCheck, Clock, Flag, MailOpen, MapPin, Pin, Plus, RefreshCw, Search, SearchX, Sparkles, X, type LucideIcon,
+  ArrowLeft, CalendarCheck, CalendarPlus, CheckCheck, Clock, Flag, MailOpen, MapPin, Pin, RefreshCw, Search, SearchX, Sparkles, type LucideIcon,
 } from 'lucide-react'
 import '../components/richtext.css'
 import './bysource.css'
@@ -306,7 +306,7 @@ function NoticeCard({ n, s, open, onToggle, added, onAdd }: { n: Notice; s: Sour
         </div>
       ) : null}
       <ReportDialog open={report} onClose={() => setReport(false)} />
-      {n.cal ? <CalDialog open={cal} onClose={() => setCal(false)} cal={n.cal} n={n} s={s} onAdd={r => { onAdd(r); setCal(false); say('Added to tCalendar') }} /> : null}
+      {n.cal ? <CalDialog open={cal} onClose={() => setCal(false)} cal={n.cal} n={n} s={s} onAdd={r => { onAdd(r); setCal(false); say(r[0] === 'none' ? 'Added to tCalendar' : 'Added to tCalendar · ' + remindLabel(n.cal!, r[0])) }} /> : null}
     </div>
   )
 }
@@ -366,44 +366,30 @@ function ReportDialog({ open, onClose }: { open: boolean; onClose: () => void })
   )
 }
 
-// reminders: for an event with a time, before it; for an all-day one, at 09:00 on the day or before
-const REMIND_TIMED = [['0m', 'At the start time'], ['15m', '15 minutes before'], ['30m', '30 minutes before'], ['1h', '1 hour before'], ['1d', '1 day before'], ['1w', '1 week before']]
-const REMIND_DAY = [['d0', 'On the day at 09:00'], ['d1', '1 day before at 09:00'], ['d2', '2 days before at 09:00'], ['w1', '1 week before at 09:00']]
+// the reminder (2026-12-10): 30 minutes or 1 hour before, 1 day before at the event's time, or none
+const remindOpts = (cal: Cal) => [['30m', '30 minutes before'], ['1h', '1 hour before'], ['1d', '1 day before at ' + cal.start], ['none', 'Don’t remind me']]
+const remindLabel = (cal: Cal, r: string) => (remindOpts(cal).find(o => o[0] === r) || ['', ''])[1]
 // no weekday: the sample notices' texts name weekdays that don't match the 2026 calendar
 const longDate = (d: string) => { const x = dateOf(d); return MON[x.getMonth()] + ' ' + x.getDate() + ', ' + x.getFullYear() }
 
 // Add to tCalendar: the event is made from the notice (title, date and time, place, a link back to the notice);
-// the reader only picks when to be reminded (up to 3 reminders)
+// the reader only picks the reminder
 function CalDialog({ open, onClose, cal, n, s, onAdd }: { open: boolean; onClose: () => void; cal: Cal; n: Notice; s: Source; onAdd: (remind: string[]) => void }) {
-  const opts = cal.start ? REMIND_TIMED : REMIND_DAY
-  const [rs, setRs] = React.useState<string[]>([cal.remind])
-  React.useEffect(() => { if (open) setRs([cal.remind]) }, [open, cal.remind])
-  const free = opts.filter(o => rs.indexOf(o[0]) < 0)
+  const [r, setR] = React.useState(cal.remind)
+  React.useEffect(() => { if (open) setR(cal.remind) }, [open, cal.remind])
   return (
     <Shell open={open} onClose={onClose} title="Add to tCalendar" sub="The event comes from this notice. Choose when to be reminded."
-      foot={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button variant="primary" startIcon={CalendarPlus} onClick={() => onAdd(rs)}>Add to tCalendar</Button></>}>
+      foot={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button variant="primary" startIcon={CalendarPlus} onClick={() => onAdd([r])}>Add to tCalendar</Button></>}>
       {/* the event, as it will be in tCalendar */}
       <div className="flex flex-col gap-1.5 rounded-md border border-divider px-3 py-2.5">
         <span className="text-body font-semibold">{cal.title}</span>
-        <span className="flex items-center gap-1.5 text-body text-fg-secondary"><Clock className="size-4 shrink-0" aria-hidden />{longDate(cal.date)}{cal.start ? ' · ' + cal.start + (cal.end ? '–' + cal.end : '') : ' · All day'}</span>
+        <span className="flex items-center gap-1.5 text-body text-fg-secondary"><Clock className="size-4 shrink-0" aria-hidden />{longDate(cal.date)} · {cal.start}{cal.end ? '–' + cal.end : ''}</span>
         {cal.place ? <span className="flex items-center gap-1.5 text-body text-fg-secondary"><MapPin className="size-4 shrink-0" aria-hidden />{cal.place}</span> : null}
         <span className="text-caption text-fg-secondary">From {s.name}: “{n.title}”. A link to the notice is added to the event.</span>
       </div>
       <Field>
-        <FieldLabel>Reminders</FieldLabel>
-        <div className="flex w-full flex-col gap-2">
-          {rs.map((r, i) => (
-            <div key={i} className="flex w-full items-center gap-2">
-              <div className="min-w-0 flex-1">
-                <Select aria-label={'Reminder ' + (i + 1)} value={r}
-                  options={opts.filter(o => o[0] === r || rs.indexOf(o[0]) < 0).map(([value, label]) => ({ value, label }))}
-                  onChange={v => setRs(x => x.map((y, j) => j === i ? v : y))} />
-              </div>
-              {rs.length > 1 ? <Button variant="text" size="sm" iconOnly startIcon={X} aria-label={'Remove reminder ' + (i + 1)} onClick={() => setRs(x => x.filter((_, j) => j !== i))} /> : null}
-            </div>
-          ))}
-          {rs.length < 3 && free.length ? <div><Button variant="text" size="sm" startIcon={Plus} onClick={() => setRs(x => [...x, free[0][0]])}>Add reminder</Button></div> : null}
-        </div>
+        <FieldLabel>Reminder</FieldLabel>
+        <div className="w-full"><Select aria-label="Reminder" value={r} onChange={setR} options={remindOpts(cal).map(([value, label]) => ({ value, label }))} /></div>
       </Field>
     </Shell>
   )

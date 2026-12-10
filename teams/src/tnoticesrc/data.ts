@@ -26,9 +26,9 @@ export const srcById = (id: string) => SOURCES.find(s => s.id === id)!
 export type Kind = 'alert' | 'event' | 'info' | 'update' | 'maintenance' | 'task' | 'doc' | 'benefit'
 // contact: the person to ask about a notice (2026-12-10), shown under its content
 export interface Contact { name: string; zh: string; dept: string; ext: string }
-// cal: an event the reader can add to tCalendar (2026-12-10), with the time and place from the notice; allDay events
-// have no start; remind is the reminder picked first (see REMIND in BySource.tsx)
-export interface Cal { title: string; date: string; start?: string; end?: string; place?: string; remind: string }
+// cal: an event the reader can add to tCalendar (2026-12-10), with the time and place from the notice (a deadline has
+// a start and no end); remind is the reminder picked at first: 30m, 1h, 1d or none (see REMIND in BySource.tsx)
+export interface Cal { title: string; date: string; start: string; end?: string; place?: string; remind: string }
 // alt: a second wording of the AI summary, shown when the reader regenerates it (2026-12-10)
 export interface Notice {
   id: string; src: string; at: string; title: string; html: string; read: boolean; urgent?: boolean; sum: string; alt?: string; kind: Kind
@@ -52,10 +52,10 @@ const tagAfter = (html: string, after: string | null, tag: string) => after && h
 // the proposal's extras for each of tNotice's notices
 const EXTRA: Record<string, { sum: string; kind: Kind; urgent?: boolean; alt?: string; contact: Contact; cal?: Cal; tag?: [string | null, string] }> = {
   n01: { sum: 'Sign-in works again; clear your cache if you still see “Session expired”.', kind: 'info', alt: 'tWorkspace sign-in is back to normal. If “Session expired” still shows, clear your cache or try a private window.', contact: KEVIN, tag: ['or use a private window.', kms('clear-cache', 'Clear your browser cache')] },
-  n02: { sum: 'Non-fab staff work from home on Wed, Nov 25; fab shifts work as usual; ERT on standby from 06:00.', kind: 'alert', alt: 'Wed, Nov 25: non-fab staff work from home, fab shifts follow their manager; take your laptop home today.', contact: AMY, tag: [null, kms('typhoon-rules', 'Typhoon work arrangement rules')], cal: { title: 'Work from home (typhoon)', date: '2026/11/25', remind: 'd1' } },
+  n02: { sum: 'Non-fab staff work from home on Wed, Nov 25; fab shifts work as usual; ERT on standby from 06:00.', kind: 'alert', alt: 'Wed, Nov 25: non-fab staff work from home, fab shifts follow their manager; take your laptop home today.', contact: AMY, tag: [null, kms('typhoon-rules', 'Typhoon work arrangement rules')], cal: { title: 'Work from home (typhoon)', date: '2026/11/25', start: '08:00', end: '17:00', remind: '1d' } },
   n03: { sum: 'Choose your 2027 health and life plans by Fri, Nov 28, 17:00.', kind: 'benefit', alt: 'Pick your 2027 insurance plans before Fri, Nov 28, 17:00, or your current plans carry over.', contact: JOYCE, tag: ['household registration.', kms('add-dependant', 'Add a dependant to your plan')], cal: { title: 'Open enrollment closes', date: '2026/11/28', start: '17:00', place: 'tWorkspace › HR Services › Benefits', remind: '1d' } },
-  n04: { sum: 'From Mon, Dec 1 the morning handover starts at 07:40, same room.', kind: 'event', alt: 'Morning handover moves 10 minutes later, to 07:40, from Mon, Dec 1; the room stays the same.', contact: LEO, cal: { title: 'Morning shift handover (new time)', date: '2026/12/01', start: '07:40', end: '08:00', place: 'F18 P5, 3F Room 312', remind: '15m' } },
-  n05: { sum: 'Add your topics to the review board by Thu, Nov 27.', kind: 'event', alt: 'Post your design review topics on the board, with a file link, by Thu, Nov 27.', contact: TINA, cal: { title: 'Send design review topics', date: '2026/11/27', remind: 'd0' } },
+  n04: { sum: 'From Mon, Dec 1 the morning handover starts at 07:40, same room.', kind: 'event', alt: 'Morning handover moves 10 minutes later, to 07:40, from Mon, Dec 1; the room stays the same.', contact: LEO, cal: { title: 'Morning shift handover (new time)', date: '2026/12/01', start: '07:40', end: '08:00', place: 'F18 P5, 3F Room 312', remind: '30m' } },
+  n05: { sum: 'Add your topics to the review board by Thu, Nov 27.', kind: 'event', alt: 'Post your design review topics on the board, with a file link, by Thu, Nov 27.', contact: TINA, cal: { title: 'Design review topics due', date: '2026/11/27', start: '18:00', place: 'Review board', remind: '1d' } },
   n06: { sum: 'Book a room right from the meeting invite; search covers meeting notes.', kind: 'update', alt: 'New this week: pick a room in the meeting invite, and meeting notes in search results.', contact: KEVIN },
   n07: { sum: 'ERT members drill at 09:00 on Wed, Nov 26; check in at the Fab 15 Phase 7 ERT room by 08:30.', kind: 'event', alt: 'Gas detection drill for ERT on Wed, Nov 26, 09:00 at Fab 15 Phase 7; check in with your kit at 08:45.', contact: RYAN, tag: ['in Fab 15 Phase 7.', kms('gas-drill-sop', 'Gas detection drill SOP')], cal: { title: 'Gas detection drill', date: '2026/11/26', start: '08:45', end: '10:45', place: 'Fab 15 Phase 7, ERT room', remind: '1h' } },
   n08: { sum: 'File storage is down Sat 22:00–02:00; chat and calendar still work.', kind: 'maintenance', alt: 'No file storage on Sat 22:00–02:00 while it moves to new servers; chat and calendar keep working.', contact: BRIAN },
@@ -111,11 +111,11 @@ const LIST: Notice[] = [
 const MORE: Record<string, { alt: string; contact: Contact; cal?: Cal; tag?: [string | null, string] }> = {
   n16: { alt: 'Intensity 4 felt in Hsinchu at 10:18: check you’re safe, follow your supervisor, no elevators; emergency line 5119.', contact: AMY, tag: ['Don’t use the elevators.', kms('earthquake-sop', 'Earthquake response SOP')] },
   n17: { alt: 'Equipment in F12 and F18 checked and normal after the earthquake; F15 done by 11:30.', contact: RYAN },
-  n18: { alt: 'Fire drill for every fab at 14:00 on Wed, Dec 3; follow your evacuation route when the alarm sounds.', contact: RYAN, tag: ['to the assembly point.', kms('evacuation-routes', 'Evacuation routes by area')], cal: { title: 'Fab-wide fire drill', date: '2026/12/03', start: '14:00', end: '14:30', place: 'Your area’s assembly point', remind: '15m' } },
+  n18: { alt: 'Fire drill for every fab at 14:00 on Wed, Dec 3; follow your evacuation route when the alarm sounds.', contact: RYAN, tag: ['to the assembly point.', kms('evacuation-routes', 'Evacuation routes by area')], cal: { title: 'Fab-wide fire drill', date: '2026/12/03', start: '14:00', end: '14:30', place: 'Your area’s assembly point', remind: '30m' } },
   n19: { alt: 'Fab 14 P3 had a minor chemical leak on Nov 19; it was handled within 40 minutes and no one was hurt.', contact: AMY },
   n20: { alt: 'Three articles you follow changed: shift handover checklist, VPN setup and expense claims.', contact: MARCUS },
   n21: { alt: 'Confirm or update “Onboarding checklist for designers” by Mon, Dec 1, as it’s a year old.', contact: MARCUS },
-  n22: { alt: 'Jimmy Chen gave you “Prepare the Q1 design review”, high priority, due Fri, Dec 5.', contact: JIMMY, cal: { title: 'Due: Prepare the Q1 design review', date: '2026/12/05', remind: 'd1' } },
+  n22: { alt: 'Jimmy Chen gave you “Prepare the Q1 design review”, high priority, due Fri, Dec 5.', contact: JIMMY, cal: { title: 'Due: Prepare the Q1 design review', date: '2026/12/05', start: '17:00', place: 'tTask', remind: '1d' } },
   n23: { alt: 'Due Tue, Nov 24: “Update the tNotice spec” and “Review batch import copy”.', contact: ANNIE },
   n24: { alt: 'tTask is down for an upgrade on Sat, Dec 6, 02:00–04:00; save before then.', contact: ANNIE, cal: { title: 'tTask unavailable (upgrade)', date: '2026/12/06', start: '02:00', end: '04:00', remind: '1d' } },
   n25: { alt: '2027 has 12 public holidays and one make-up workday, Sat, Feb 6.', contact: IRIS },
