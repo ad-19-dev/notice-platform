@@ -239,7 +239,8 @@ function SourceNotices({ s, notes, onRead, onReadAll, lead, narrow, added, onAdd
 
 // a notice as a card: urgent ones red with a solid Urgent tag and a pin; unread ones with a blue dot (no coloured
 // left edge: the DS doesn't use one, 2026-12-03). Closed: title, time and the AI summary on one line (sparkles).
-// Open: the AI summary in full with its note and actions, the content, then the contact person and Add to tCalendar.
+// Open: the contact person under the title, the AI summary in full with its note and actions, the content, then
+// Add to tCalendar.
 function NoticeCard({ n, s, open, onToggle, added, onAdd }: { n: Notice; s: Source; open: boolean; onToggle: () => void; added?: string[]; onAdd: (remind: string[]) => void }) {
   // the summary shown: the first wording, or the other one after Regenerate (they take turns)
   const sums = n.alt ? [n.sum, n.alt] : [n.sum]
@@ -264,6 +265,8 @@ function NoticeCard({ n, s, open, onToggle, added, onAdd }: { n: Notice; s: Sour
             {!n.read ? <span aria-label="Unread" className="size-2 rounded-full bg-primary" /> : null}
           </span>
         </span>
+        {/* open: who to ask, right under the title (2026-12-10: name only) */}
+        {open ? <span className="text-caption text-fg-secondary">Contact person: <span className="text-foreground">{n.contact.name} {n.contact.zh}</span></span> : null}
         {open ? null : (
           <span className="flex min-w-0 items-start gap-1.5 text-body text-fg-secondary">
             <Sparkles className="mt-[3px] size-4 shrink-0 text-primary" aria-label="AI summary" />
@@ -292,19 +295,14 @@ function NoticeCard({ n, s, open, onToggle, added, onAdd }: { n: Notice; s: Sour
             </div>
           </div>
           <div className="mail-html tn-rich px-4 pb-4 pt-3 text-body-lg leading-relaxed text-foreground" onClick={openKms} dangerouslySetInnerHTML={{ __html: n.html }} />
-          {/* who to ask, and the event for the reader's calendar */}
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-divider px-4 py-3">
-            <div className="flex min-w-[240px] flex-1 items-center gap-2.5">
-              <Avatar size={32} alt={n.contact.name} aria-hidden />
-              <span className="flex min-w-0 flex-col">
-                <span className="text-caption text-fg-secondary">Contact person</span>
-                <span className="text-body"><span className="font-medium">{n.contact.name} {n.contact.zh}</span><span className="text-fg-secondary"> · {n.contact.dept} · Ext. {n.contact.ext}</span></span>
-              </span>
+          {/* the event for the reader's calendar */}
+          {n.cal ? (
+            <div className="border-t border-divider px-4 py-3">
+              {added
+                ? <Button variant="tertiary" size="sm" startIcon={CalendarCheck} disabled>Added to tCalendar</Button>
+                : <Button variant="secondary" size="sm" startIcon={CalendarPlus} onClick={() => setCal(true)}>Add to tCalendar</Button>}
             </div>
-            {n.cal ? (added
-              ? <Button variant="tertiary" size="sm" startIcon={CalendarCheck} disabled>Added to tCalendar</Button>
-              : <Button variant="secondary" size="sm" startIcon={CalendarPlus} onClick={() => setCal(true)}>Add to tCalendar</Button>) : null}
-          </div>
+          ) : null}
         </div>
       ) : null}
       <ReportDialog open={report} onClose={() => setReport(false)} />
