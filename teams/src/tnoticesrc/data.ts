@@ -24,31 +24,56 @@ export const srcById = (id: string) => SOURCES.find(s => s.id === id)!
 
 // kind: the icon in front of the summary line
 export type Kind = 'alert' | 'event' | 'info' | 'update' | 'maintenance' | 'task' | 'doc' | 'benefit'
-export interface Notice { id: string; src: string; at: string; title: string; html: string; read: boolean; urgent?: boolean; sum: string; kind: Kind }
+// contact: the person to ask about a notice (2026-12-10), shown under its content
+export interface Contact { name: string; zh: string; dept: string; ext: string }
+// cal: an event the reader can add to tCalendar (2026-12-10), with the time and place from the notice; allDay events
+// have no start; remind is the reminder picked first (see REMIND in BySource.tsx)
+export interface Cal { title: string; date: string; start?: string; end?: string; place?: string; remind: string }
+// alt: a second wording of the AI summary, shown when the reader regenerates it (2026-12-10)
+export interface Notice {
+  id: string; src: string; at: string; title: string; html: string; read: boolean; urgent?: boolean; sum: string; alt?: string; kind: Kind
+  contact: Contact; cal?: Cal
+}
+
+const C = (name: string, zh: string, dept: string, ext: string): Contact => ({ name, zh, dept, ext })
+const KEVIN = C('Kevin Lin', '林冠廷', 'Platform Operations', '7123'), BRIAN = C('Brian Wu', '吳柏宇', 'Platform Operations', '7130')
+const AMY = C('Amy Tsai', '蔡佩芸', 'ESH Emergency Response Center', '5110'), RYAN = C('Ryan Hsu', '許承翰', 'ESH Emergency Response Team', '5112')
+const JOYCE = C('Joyce Chen', '陳家瑜', 'Compensation and Benefits', '3021'), VIVIAN = C('Vivian Lee', '李雅雯', 'Health Center', '3105')
+const LEO = C('Leo Wang', '王宗佑', 'Fab 18 Administration', '6620'), CINDY = C('Cindy Huang', '黃佩芸', 'Fab 18 Administration', '6625')
+const TINA = C('Tina Chang', '張雅婷', 'Platform User Experience', '7350'), MARCUS = C('Marcus Yang', '楊冠廷', 'Knowledge Management', '7410')
+const JIMMY = C('Jimmy Chen', '陳志豪', 'Message Center redesign', '7302'), ANNIE = C('Annie Kuo', '郭怡安', 'tTask Support', '7420')
+const IRIS = C('Iris Cheng', '鄭思穎', 'HR Systems', '3040')
+
+// a tKMS document as a small tag in the content (2026-12-10): it opens the document in tKMS, in a new tab
+const kms = (slug: string, title: string) => '<a class="kms-tag" href="https://tkms/articles/' + slug + '" target="_blank" rel="noopener">' + title + '</a>'
+// put a tag right after a phrase of the content (or at its end)
+const tagAfter = (html: string, after: string | null, tag: string) => after && html.indexOf(after) >= 0 ? html.replace(after, after + ' ' + tag) : html + '<p>' + tag + '</p>'
 
 // the proposal's extras for each of tNotice's notices
-const EXTRA: Record<string, { sum: string; kind: Kind; urgent?: boolean }> = {
-  n01: { sum: 'Sign-in works again; clear your cache if you still see “Session expired”.', kind: 'info' },
-  n02: { sum: 'Non-fab staff work from home on Wed, Nov 25; fab shifts work as usual; ERT on standby from 06:00.', kind: 'alert' },
-  n03: { sum: 'Choose your 2027 health and life plans by Fri, Nov 28, 17:00.', kind: 'benefit' },
-  n04: { sum: 'From Mon, Dec 1 the morning handover starts at 07:40, same room.', kind: 'event' },
-  n05: { sum: 'Add your topics to the review board by Thu, Nov 27.', kind: 'event' },
-  n06: { sum: 'Book a room right from the meeting invite; search covers meeting notes.', kind: 'update' },
-  n07: { sum: 'ERT members drill at 09:00 on Wed, Nov 26; check in at the Fab 15 Phase 7 ERT room by 08:30.', kind: 'event' },
-  n08: { sum: 'File storage is down Sat 22:00–02:00; chat and calendar still work.', kind: 'maintenance' },
-  n09: { sum: 'Paid on Fri, Jan 23 with January salary; statement from Jan 21.', kind: 'benefit' },
-  n10: { sum: 'Sat, Dec 13 at the Science Park lawn; sign up by Fri, Dec 5.', kind: 'event' },
-  n11: { sum: '45-minute sessions on Teams, Dec 2–4; 6 places.', kind: 'info' },
-  n12: { sum: 'Everyone out in 6 min 40 s; two slow exits have been cleared.', kind: 'info' },
-  n13: { sum: 'Pronouns and working hours on profiles; filter search by file type.', kind: 'update' },
-  n14: { sum: 'Free at the health center, Nov 10–14, 09:00–16:00; bring your badge.', kind: 'benefit' },
-  n15: { sum: 'Use lot D Nov 3–7; a shuttle runs to the main gate every 10 minutes.', kind: 'maintenance' },
+const EXTRA: Record<string, { sum: string; kind: Kind; urgent?: boolean; alt?: string; contact: Contact; cal?: Cal; tag?: [string | null, string] }> = {
+  n01: { sum: 'Sign-in works again; clear your cache if you still see “Session expired”.', kind: 'info', alt: 'tWorkspace sign-in is back to normal. If “Session expired” still shows, clear your cache or try a private window.', contact: KEVIN, tag: ['or use a private window.', kms('clear-cache', 'Clear your browser cache')] },
+  n02: { sum: 'Non-fab staff work from home on Wed, Nov 25; fab shifts work as usual; ERT on standby from 06:00.', kind: 'alert', alt: 'Wed, Nov 25: non-fab staff work from home, fab shifts follow their manager; take your laptop home today.', contact: AMY, tag: [null, kms('typhoon-rules', 'Typhoon work arrangement rules')], cal: { title: 'Work from home (typhoon)', date: '2026/11/25', remind: 'd1' } },
+  n03: { sum: 'Choose your 2027 health and life plans by Fri, Nov 28, 17:00.', kind: 'benefit', alt: 'Pick your 2027 insurance plans before Fri, Nov 28, 17:00, or your current plans carry over.', contact: JOYCE, tag: ['household registration.', kms('add-dependant', 'Add a dependant to your plan')], cal: { title: 'Open enrollment closes', date: '2026/11/28', start: '17:00', place: 'tWorkspace › HR Services › Benefits', remind: '1d' } },
+  n04: { sum: 'From Mon, Dec 1 the morning handover starts at 07:40, same room.', kind: 'event', alt: 'Morning handover moves 10 minutes later, to 07:40, from Mon, Dec 1; the room stays the same.', contact: LEO, cal: { title: 'Morning shift handover (new time)', date: '2026/12/01', start: '07:40', end: '08:00', place: 'F18 P5, 3F Room 312', remind: '15m' } },
+  n05: { sum: 'Add your topics to the review board by Thu, Nov 27.', kind: 'event', alt: 'Post your design review topics on the board, with a file link, by Thu, Nov 27.', contact: TINA, cal: { title: 'Send design review topics', date: '2026/11/27', remind: 'd0' } },
+  n06: { sum: 'Book a room right from the meeting invite; search covers meeting notes.', kind: 'update', alt: 'New this week: pick a room in the meeting invite, and meeting notes in search results.', contact: KEVIN },
+  n07: { sum: 'ERT members drill at 09:00 on Wed, Nov 26; check in at the Fab 15 Phase 7 ERT room by 08:30.', kind: 'event', alt: 'Gas detection drill for ERT on Wed, Nov 26, 09:00 at Fab 15 Phase 7; check in with your kit at 08:45.', contact: RYAN, tag: ['in Fab 15 Phase 7.', kms('gas-drill-sop', 'Gas detection drill SOP')], cal: { title: 'Gas detection drill', date: '2026/11/26', start: '08:45', end: '10:45', place: 'Fab 15 Phase 7, ERT room', remind: '1h' } },
+  n08: { sum: 'File storage is down Sat 22:00–02:00; chat and calendar still work.', kind: 'maintenance', alt: 'No file storage on Sat 22:00–02:00 while it moves to new servers; chat and calendar keep working.', contact: BRIAN },
+  n09: { sum: 'Paid on Fri, Jan 23 with January salary; statement from Jan 21.', kind: 'benefit', alt: 'Year-end bonus comes with January salary on Fri, Jan 23; see the statement in Payroll from Jan 21.', contact: JOYCE },
+  n10: { sum: 'Sat, Dec 13 at the Science Park lawn; sign up by Fri, Dec 5.', kind: 'event', alt: 'Family day on Sat, Dec 13, 10:00–15:00; sign up with your guest count by Fri, Dec 5.', contact: CINDY, cal: { title: 'Fab 18 family day', date: '2026/12/13', start: '10:00', end: '15:00', place: 'Southern Taiwan Science Park lawn', remind: '1d' } },
+  n11: { sum: '45-minute sessions on Teams, Dec 2–4; 6 places.', kind: 'info', alt: 'UX Team is looking for 6 people for 45-minute Teams sessions on Dec 2–4.', contact: TINA },
+  n12: { sum: 'Everyone out in 6 min 40 s; two slow exits have been cleared.', kind: 'info', alt: 'Building C was evacuated in 6 min 40 s, under the 8-minute target; blocked exits are now clear.', contact: RYAN },
+  n13: { sum: 'Pronouns and working hours on profiles; filter search by file type.', kind: 'update', alt: 'New: pronouns and working hours on profiles, and a file type filter in search.', contact: KEVIN },
+  n14: { sum: 'Free at the health center, Nov 10–14, 09:00–16:00; bring your badge.', kind: 'benefit', alt: 'Walk in for a free flu shot at the health center, Nov 10–14, with your badge.', contact: VIVIAN },
+  n15: { sum: 'Use lot D Nov 3–7; a shuttle runs to the main gate every 10 minutes.', kind: 'maintenance', alt: 'Lot B is closed Nov 3–7; park in lot D and take the 10-minute shuttle to the main gate.', contact: LEO },
 }
 const N = (id: string, src: string, at: string, title: string, sum: string, kind: Kind, html: string, o: Partial<Notice> = {}): Notice =>
-  ({ id, src, at, title, sum, kind, html, read: true, ...o })
+  ({ id, src, at, title, sum, kind, html, read: true, contact: AMY, ...o })
 
-export const NOTICES: Notice[] = [
-  ...BASE.map(n => ({ ...n, ...EXTRA[n.id] })),
+const tagLinks = (html: string) => html.replace(/<a href="https:\/\/tkms\//g, '<a class="kms-tag" target="_blank" rel="noopener" href="https://tkms/')
+
+const LIST: Notice[] = [
+  ...BASE.map(n => { const { tag, ...x } = EXTRA[n.id]; return { ...n, ...x, html: tag ? tagAfter(n.html, tag[0], tag[1]) : n.html } }),
   // ESH: an urgent earthquake alert (pinned to the top of the source), its follow-up, and two more from this week
   N('n16', 'tm3', '2026/11/24 10:20', 'Earthquake alert: intensity 4 in Hsinchu', 'Check you’re safe and follow your area supervisor; for help call the fab emergency line 5119.', 'alert',
     '<p>An earthquake of <b>intensity 4</b> was felt in Hsinchu at 10:18.</p><ol><li>Check that you and the people around you are safe.</li><li>Follow your area supervisor’s instructions. Don’t use the elevators.</li><li>If anyone needs help, call the fab emergency line <b>5119</b>.</li></ol><p>Equipment checks have started in every fab. We’ll post the results here.</p>',
@@ -80,3 +105,26 @@ export const NOTICES: Notice[] = [
   N('n27', 'kms', '2026/11/24 07:50', 'New: AI search is live in tKMS', 'Ask a question in plain words and get answers from articles you can read.', 'update',
     '<p>tKMS now has <b>AI search</b>: ask a question in plain words and get an answer drawn from articles you can read, with links to the sources.</p>', { read: false }),
 ]
+
+// what each of the notices added here has on top (2026-12-10): a second summary wording, the contact person, a tKMS
+// tag and a tCalendar event
+const MORE: Record<string, { alt: string; contact: Contact; cal?: Cal; tag?: [string | null, string] }> = {
+  n16: { alt: 'Intensity 4 felt in Hsinchu at 10:18: check you’re safe, follow your supervisor, no elevators; emergency line 5119.', contact: AMY, tag: ['Don’t use the elevators.', kms('earthquake-sop', 'Earthquake response SOP')] },
+  n17: { alt: 'Equipment in F12 and F18 checked and normal after the earthquake; F15 done by 11:30.', contact: RYAN },
+  n18: { alt: 'Fire drill for every fab at 14:00 on Wed, Dec 3; follow your evacuation route when the alarm sounds.', contact: RYAN, tag: ['to the assembly point.', kms('evacuation-routes', 'Evacuation routes by area')], cal: { title: 'Fab-wide fire drill', date: '2026/12/03', start: '14:00', end: '14:30', place: 'Your area’s assembly point', remind: '15m' } },
+  n19: { alt: 'Fab 14 P3 had a minor chemical leak on Nov 19; it was handled within 40 minutes and no one was hurt.', contact: AMY },
+  n20: { alt: 'Three articles you follow changed: shift handover checklist, VPN setup and expense claims.', contact: MARCUS },
+  n21: { alt: 'Confirm or update “Onboarding checklist for designers” by Mon, Dec 1, as it’s a year old.', contact: MARCUS },
+  n22: { alt: 'Jimmy Chen gave you “Prepare the Q1 design review”, high priority, due Fri, Dec 5.', contact: JIMMY, cal: { title: 'Due: Prepare the Q1 design review', date: '2026/12/05', remind: 'd1' } },
+  n23: { alt: 'Due Tue, Nov 24: “Update the tNotice spec” and “Review batch import copy”.', contact: ANNIE },
+  n24: { alt: 'tTask is down for an upgrade on Sat, Dec 6, 02:00–04:00; save before then.', contact: ANNIE, cal: { title: 'tTask unavailable (upgrade)', date: '2026/12/06', start: '02:00', end: '04:00', remind: '1d' } },
+  n25: { alt: '2027 has 12 public holidays and one make-up workday, Sat, Feb 6.', contact: IRIS },
+  n26: { alt: '15 days of annual leave for 2027 plus 2 carried over are now in eHR.', contact: IRIS },
+  n27: { alt: 'tKMS AI search answers plain-language questions from articles you can read, with sources.', contact: MARCUS },
+}
+export const NOTICES: Notice[] = LIST.map(n => {
+  const x = MORE[n.id]
+  if (!x) return n
+  const { tag, ...rest } = x
+  return { ...n, ...rest, html: tagLinks(tag ? tagAfter(n.html, tag[0], tag[1]) : n.html) }
+})

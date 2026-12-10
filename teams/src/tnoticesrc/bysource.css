@@ -1,0 +1,19 @@
+/* tNotice by Source (2026-12-10): a tKMS document in a notice's content, as a small tag with a book in front and an
+   arrow out after it (it opens the document in tKMS, in a new tab). DS tokens only. */
+.tn-rich a.kms-tag {
+  display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 6px; margin: 0 1px;
+  border-radius: var(--radius-sm, 4px); border: 1px solid var(--divider); background: var(--info-subtle);
+  color: var(--info-text); font-size: var(--font-caption-size, 12px); font-weight: 500; line-height: 1;
+  text-decoration: none; vertical-align: 1px; white-space: nowrap;
+}
+.tn-rich a.kms-tag:hover { border-color: var(--info-text); text-decoration: none; }
+.tn-rich a.kms-tag:focus-visible { outline: 2px solid var(--info-text); outline-offset: 1px; }
+.tn-rich a.kms-tag::before, .tn-rich a.kms-tag::after { content: ''; flex: none; background: currentColor; -webkit-mask: var(--i) center / contain no-repeat; mask: var(--i) center / contain no-repeat; }
+.tn-rich a.kms-tag::before {
+  width: 12px; height: 12px;
+  --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 7v14'/%3E%3Cpath d='M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z'/%3E%3C/svg%3E");
+}
+.tn-rich a.kms-tag::after {
+  width: 10px; height: 10px; opacity: .8;
+  --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 3h6v6'/%3E%3Cpath d='M10 14 21 3'/%3E%3Cpath d='M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6'/%3E%3C/svg%3E");
+}
