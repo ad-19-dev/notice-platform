@@ -1,5 +1,6 @@
 # Notes for Claude
 
+- Only two versions are maintained (2026-12-11): the Message Center prototype's fourth channel version (version A, `?ch=add`, built with `VITE_CH=add`) and Notices by Source (`teams/notices-source.html`). Everything else in `teams/` (the no-parameter and `?ch=replace` versions, the Notices inbox, the specs, studies and comparisons below) is kept as it is: don't change, rebuild or republish it unless asked. A shared file may change for the two versions; the others need not follow.
 - Make changes in `teams/` only. It is the version being developed.
 - Inside `teams/`, the **one-record-per-channel version** (`src/pages/messages/split.tsx`, the default build) is the one being developed, with its UI flow and design spec (`teams/split-spec.html`, `teams/src/spec/split/`, screenshots by `tools/split-shots.mjs`).
   The earlier one-row-per-message Teams version (`--mode legacy` still builds it) is no longer maintained: don't maintain or republish it. Its separate specs and the frozen `bilingual/` and `english/` folders were removed from the repo on 2026-11-08.
