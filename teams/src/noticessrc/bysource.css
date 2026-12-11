@@ -1,4 +1,4 @@
-/* Notices by Source (2026-12-10): a Wiki document in a notice's content, as a small tag with a book in front and an
+/* Notice on Platform (2026-12-10): a Wiki document in a notice's content, as a small tag with a book in front and an
    arrow out after it (it opens the document in Wiki, in a new tab). DS tokens only. */
 .tn-rich a.kms-tag {
   display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 6px; margin: 0 1px;
