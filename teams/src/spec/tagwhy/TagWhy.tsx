@@ -51,7 +51,7 @@ export default function TagWhy() {
     <div className="tw">
       <div className="spec-top">
         <div className="spec-wrap flex flex-col gap-1 pt-4 pb-3">
-          <span className="spec-eyebrow">MNP · Batch import · 標籤</span>
+          <span className="spec-eyebrow">Message Center · Batch import · 標籤</span>
           <h1 className="spec-h1">批次匯入標籤的設計依據</h1>
           <span className="tw-sub">2026/11/23 · 截圖用原型的範例資料</span>
         </div>

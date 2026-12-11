@@ -6,7 +6,7 @@ import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { webcrypto as crypto } from 'node:crypto'
 
-const [pw, out, proj = 'teams', title = 'MNP Prototype'] = process.argv.slice(2)
+const [pw, out, proj = 'teams', title = 'Message Center Prototype'] = process.argv.slice(2)
 const dir = proj + '/dist/assets/'
 const pick = ext => readFileSync(dir + readdirSync(dir).find(f => f.endsWith(ext)), 'utf8')
 const payload = JSON.stringify({ css: pick('.css'), js: pick('.js') })
@@ -69,13 +69,13 @@ body { margin: 0; background: var(--gate-bg); color: var(--gate-fg); font-family
   }
   form.addEventListener('submit', async function (e) {
     e.preventDefault(); btn.disabled = true; err.textContent = ''
-    try { await open(pw.value); try { sessionStorage.setItem('mnp-pw', pw.value) } catch (_) {} }
+    try { await open(pw.value); try { sessionStorage.setItem('mc-pw', pw.value) } catch (_) {} }
     catch (_) { err.textContent = '密碼不正確 · Wrong password'; pw.setAttribute('aria-invalid', 'true'); pw.select(); btn.disabled = false }
   })
   pw.addEventListener('input', function () { pw.removeAttribute('aria-invalid'); err.textContent = '' })
   // stay unlocked on reload within the same tab
-  var saved = null; try { saved = sessionStorage.getItem('mnp-pw') } catch (_) {}
-  if (saved) open(saved).catch(function () { try { sessionStorage.removeItem('mnp-pw') } catch (_) {} })
+  var saved = null; try { saved = sessionStorage.getItem('mc-pw') } catch (_) {}
+  if (saved) open(saved).catch(function () { try { sessionStorage.removeItem('mc-pw') } catch (_) {} })
 })()
 </script>
 `

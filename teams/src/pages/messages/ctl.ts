@@ -223,7 +223,7 @@ export function makeSendCtl(get: () => SendState, set: (p: Partial<SendState> | 
         c.tplId = r.tpl || null
         c.smsText = r.smsText || ''
         if (c.ch.push) { c.title = r.title; c.content = r.content }
-        // tNotice (study): its own title and formatted content
+        // Notices (study): its own title and formatted content
         if (r.ws && (c.ch.workspace || (WS_REPLACE && c.ch.desktop))) { c.wTitle = r.ws.title; c.wHtml = r.ws.html; c.wText = htmlToText(r.ws.html); c.wsModal = !!r.ws.modal; c.wsBanner = !!r.ws.banner
           if (r.ws.a) { c.waApps = r.ws.a.apps.slice(); c.waText = r.ws.a.text }
           if (r.ws.b) c.wbText = r.ws.b.text
@@ -370,7 +370,7 @@ export function makeSendCtl(get: () => SendState, set: (p: Partial<SendState> | 
       const c = get().c, own = tplHasEmail(t)
       const sub = own ? t.email.subject || '' : (t.title || ''), body = own ? t.email.html || '' : textToHtml(t.content)
       const d = tplDesk(t)
-      // tNotice (study): filled from the template's email subject and formatted body (templates have no tNotice text of their own)
+      // Notices (study): filled from the template's email subject and formatted body (templates have no Notices text of their own)
       const wsT = t.ws && (t.ws.title.trim() || t.ws.html.trim()) ? t.ws : null
       // its banner and modal text too, when the template has them (2026-12-04)
       const bm = wsT && wsOn(c) ? { ...(wsT.a ? { waApps: wsT.a.apps.slice(), waText: wsT.a.text } : {}), ...(wsT.b ? { wbText: wsT.b.text } : {}), ...(wsT.m ? { wmTitle: wsT.m.title, wmHtml: wsT.m.html, wmText: htmlToText(wsT.m.html) } : {}) } : {}
@@ -389,9 +389,9 @@ export function makeSendCtl(get: () => SendState, set: (p: Partial<SendState> | 
       }
       if (unresolved(c).length) { m.openNumbers(); return }
       const ap = approval(c)
-      // urgent (skipping ICSD) is created straight away: no "Send without SMS approval?" confirm (removed 2026-11-18)
+      // urgent (skipping ITSD) is created straight away: no "Send without SMS approval?" confirm (removed 2026-11-18)
       // waiting for approval: back to the list with a short toast (no result page)
-      if (ap.need) { m.doSend({ by: ap.icsd && ap.mgr ? 'both' : ap.icsd ? 'icsd' : 'mgr' }); return }
+      if (ap.need) { m.doSend({ by: ap.itsd && ap.mgr ? 'both' : ap.itsd ? 'itsd' : 'mgr' }); return }
       m.doSend()
     },
     emailOut() {
@@ -404,7 +404,7 @@ export function makeSendCtl(get: () => SendState, set: (p: Partial<SendState> | 
       const c = get().c, now = new Date(), rc = m.reach(), hasN = hasNotif(c)
       const schedD = c.sendMode === 'schedule' ? fromIso(c.schedAt) : null, em = m.emailOut()
       const channels = CH_ORDER.filter(k => k !== 'sms' && c.ch[k])
-      // tNotice study: Desktop notifications' own text only when it is Desktop notifications; tNotice keeps its own
+      // Notices study: Desktop notifications' own text only when it is Desktop notifications; Notices keeps its own
       const desk = c.ch.desktop && !WS_REPLACE, ws = wsOn(c) ? { title: c.wTitle.trim(), html: cleanHtml(c.wHtml), modal: wsModalOn(c), banner: c.wsBanner, app: c.wsApp, prio: c.wsPrio,
         a: c.wsApp ? { apps: c.waApps.slice(), text: c.waText.trim() } : undefined, b: c.wsBanner ? { text: c.wbText.trim() } : undefined, m: wsModalOn(c) ? { title: c.wmTitle.trim(), html: cleanHtml(c.wmHtml) } : undefined } : null
       const why: string[] = []

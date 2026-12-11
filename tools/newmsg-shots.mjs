@@ -6,6 +6,8 @@ const OUT = process.argv[2];
 mkdirSync(OUT, { recursive: true });
 const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
 const ctx = await b.newContext({ viewport: { width: 1680, height: 940 }, deviceScaleFactor: 2 });
+// the sample data is from November 2026: pin the clock so date filters (Last 2 weeks) still find it
+await ctx.clock.setFixedTime(new Date('2026-11-24T10:00:00+08:00'));
 const p = await ctx.newPage(); p.setDefaultTimeout(8000);
 const errs = []; p.on('pageerror', e => errs.push(e.message));
 const marks = {}, wait = ms => p.waitForTimeout(ms);
@@ -113,7 +115,7 @@ await step('dlg-import-group', async () => {
   await p.getByRole('option').first().click(); await wait(300);
   await dlg().getByRole('combobox').first().click(); await wait(300);
   await p.getByRole('option', { name: 'Emails' }).click(); await wait(300);
-  await dlg().locator('#imp-text').fill('ytchang@tsmc.com, celee@tsmc.com, partner@example.com, a19999@tsmc.com,'); await wait(900); await p.mouse.move(0, 0);
+  await dlg().locator('#imp-text').fill('ytchang@company.com, celee@company.com, partner@example.com, a19999@company.com,'); await wait(900); await p.mouse.move(0, 0);
   await shot('dlg-import-group', dlg(), [[1, dlg().getByText('partner@example.com'), 'tl']], 12);
   await p.keyboard.press('Escape'); await wait(300);
 });

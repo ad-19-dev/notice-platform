@@ -1,4 +1,4 @@
-// App chrome: tWorkspace global header, MNP sidebar, and the per-page local header.
+// App chrome: Workspace global header, Message Center sidebar, and the per-page local header.
 // Layout follows the DS AppShell "primary-sidebar" pattern (full-height sidebar + page header, no global top bar).
 import * as React from 'react'
 import { WS_ADD } from '../lib/variant'
@@ -81,7 +81,7 @@ function LangSwitch() {
   )
 }
 
-function MnpSidebar({ onSpace }: { onSpace: (sp: string) => void }) {
+function McSidebar({ onSpace }: { onSpace: (sp: string) => void }) {
   const [creating, setCreating] = React.useState(false)
   // a shared space's ⋯ menu (on hover): its settings, or leaving it
   const [editing, setEditing] = React.useState<Team | null>(null), [cf, setCf] = React.useState<Confirm | null>(null)
@@ -190,8 +190,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <AsideSlot.Provider value={asideCtx}>
           <AppShell
             layout="primary-sidebar"
-            sidebar={<MnpSidebar onSpace={onSpace} />}
-            // no global top bar; the sidebar toggle lives in the sidebar header (see MnpSidebar)
+            sidebar={<McSidebar onSpace={onSpace} />}
+            // no global top bar; the sidebar toggle lives in the sidebar header (see McSidebar)
             header={<ChromeHeader className="bg-surface" tabsSlot={tabs || undefined}><div ref={setSlot} className="contents" /></ChromeHeader>}
             asideOpen={!!aside} onAsideOpenChange={o => { if (!o) aside?.onClose() }}
             aside={aside ? <AppShellAside title={aside.title} width={{ md: 400, xl: 480 }}><div ref={setAsideEl} /></AppShellAside> : undefined}

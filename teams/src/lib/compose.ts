@@ -1,7 +1,7 @@
 // Send flow state and rules: receivers, reach per channel, approvals and validation.
 import { WS_ADD } from './variant'
 import { type WsPrio, tplHasWs,
-  CAP, CH_ORDER, ICSD, LIM, ORGS, PMAP, SUPERVISOR, addMin, flatten, fromIso, fmtN, htmlToText, isExtPhone, joinList, plural,
+  CAP, CH_ORDER, ITSD, LIM, ORGS, PMAP, SUPERVISOR, addMin, flatten, fromIso, fmtN, htmlToText, isExtPhone, joinList, plural,
   smsMax, smsWide, tplHasEmail, tplHasNotif, type Channel, type Group, type Person, type Tag, type Template,
 } from './data'
 import { L, P, joinL , AUD, AUDS } from './i18n'
@@ -30,9 +30,9 @@ export interface Compose {
   // Mobile notifications text, and Desktop notifications's own (kept short so the pop-up shows it all)
   sender: string; title: string; content: string; smsText: string
   dSender: string; dTitle: string; dContent: string
-  // tNotice (study, 2026-11-24): a title and formatted content, like an email body
+  // Notices (study, 2026-11-24): a title and formatted content, like an email body
   wTitle: string; wHtml: string; wText: string
-  // tWorkspace announcement can also show as a modal in tWorkspace and as a banner pinned to its top (2026-12-03)
+  // Workspace announcement can also show as a modal in Workspace and as a banner pinned to its top (2026-12-03)
   wsModal: boolean; wsBanner: boolean
   // their own text, each in its own card in step 2 (2026-12-04): the banner's text and button, the modal's title, content, link and button
   wbText: string; wmTitle: string; wmHtml: string; wmText: string
@@ -43,14 +43,14 @@ export interface Compose {
   emailMode: 'same' | 'own'; subject: string; html: string; bodyText: string; htmlKey: number
   atts: Att[]; attErr: string
   sendMode: 'now' | 'schedule'; schedAt: string
-  // urgent: send without waiting for ICSD; needs a reason, and it's logged on the message
+  // urgent: send without waiting for ITSD; needs a reason, and it's logged on the message
   urgent: boolean; urgentReason: string
   tried: Record<number, boolean>
   dirty: boolean
   result: null | { reqId: string; ap: Approval; when: string; sends: string; total: number; chs: Channel[] }
 }
-// icsd: ICSD still has to approve; skipped: SMS is on but ICSD approval is skipped as urgent
-export interface Approval { icsd: boolean; skipped: boolean; mgr: boolean; ext: number; need: boolean; who: string[] }
+// itsd: ITSD still has to approve; skipped: SMS is on but ITSD approval is skipped as urgent
+export interface Approval { itsd: boolean; skipped: boolean; mgr: boolean; ext: number; need: boolean; who: string[] }
 
 export function blankCompose(): Compose {
   return {
@@ -63,9 +63,9 @@ export function blankCompose(): Compose {
   }
 }
 
-// in ?ch=replace the 'desktop' channel is tNotice, which has its own title and content (not notification text)
+// in ?ch=replace the 'desktop' channel is Notices, which has its own title and content (not notification text)
 export const hasNotif = (c: Compose) => !!(c.ch.push || (c.ch.desktop && !WS_REPLACE))
-// tNotice picked: its own card in ?ch=add, Desktop notifications' slot in ?ch=replace
+// Notices picked: its own card in ?ch=add, Desktop notifications' slot in ?ch=replace
 // the modal counts only for urgent announcements
 export const wsModalOn = (c: Compose) => !!(c.wsModal && c.wsPrio === 'urgent')
 export const wsOn = (c: Compose) => !!(c.ch.workspace || (WS_REPLACE && c.ch.desktop))
@@ -96,7 +96,7 @@ export function reach(c: Compose, groups: Group[]) {
   const f = recvFlat(c, groups), P = f.people
   const extE = f.ext.filter(x => x.indexOf('@') >= 0).length, extP = f.ext.length - extE
   const phone = (p: Person) => !!(p.co || p.pp), fb = !!(c.ch.sms && c.ch.push)
-  // tNotice channel (study): every employee has a tWorkspace account; in ?ch=replace it is the 'desktop' channel
+  // Notices channel (study): every employee has a Workspace account; in ?ch=replace it is the 'desktop' channel
   const ok = (p: Person) => (c.ch.push && (p.dev || (fb && phone(p)))) || (c.ch.desktop && (WS_REPLACE || p.desk)) || c.ch.email || !!c.ch.workspace
   const unr = P.filter(p => !ok(p)), unrE = c.ch.email ? 0 : extE, unrP = c.ch.sms ? 0 : extP
   const noDev = P.filter(p => !p.dev), smsable = noDev.filter(phone).length, total = P.length + f.ext.length, unrN = unr.length + unrE + unrP
@@ -109,15 +109,15 @@ export function reach(c: Compose, groups: Group[]) {
   }
 }
 
-// ICSD reviews every SMS, unless the sender skips it as urgent; your supervisor approves anything going
+// ITSD reviews every SMS, unless the sender skips it as urgent; your supervisor approves anything going
 // outside the company, and that can't be skipped
 export function approval(c: Compose): Approval {
-  const skipped = ICSD && !!c.ch.sms && c.urgent, icsd = ICSD && !!c.ch.sms && !c.urgent
+  const skipped = ITSD && !!c.ch.sms && c.urgent, itsd = ITSD && !!c.ch.sms && !c.urgent
   const ext = c.receivers.filter(t => t.type === 'ext' && (isExtPhone(t) ? c.ch.sms : c.ch.email)).length, mgr = ext > 0
   const who: string[] = []
   if (mgr) who.push(L('your supervisor', '你的主管'))
-  if (icsd) who.push(L('the SMS reviewer', 'SMS 審核人員'))
-  return { icsd, skipped, mgr, ext, need: icsd || mgr, who }
+  if (itsd) who.push(L('the SMS reviewer', 'SMS 審核人員'))
+  return { itsd, skipped, mgr, ext, need: itsd || mgr, who }
 }
 
 export function peopleTags(c: Compose) { return c.receivers.filter(t => t.type === 'person').map(t => PMAP[t.id!]).filter(Boolean) }
@@ -216,8 +216,8 @@ export const msgErr = (e: Errs) => e.sender || e.title || e.content || e.dsender
 export function tplFit(c: Compose, t: Template) {
   const fills: string[] = [], gaps: string[] = []
   const notif = L('notification', '通知'), smsW = 'SMS', emailW = 'Email'
-  // tWorkspace announcement (study): its own text, or else the template's email
-  if (wsOn(c)) (tplHasWs(t) || tplHasEmail(t) ? fills : gaps).push(L('tWorkspace announcement', 'tWorkspace 公告'))
+  // Workspace announcement (study): its own text, or else the template's email
+  if (wsOn(c)) (tplHasWs(t) || tplHasEmail(t) ? fills : gaps).push(L('Workspace announcement', 'Workspace 公告'))
   if (hasNotif(c)) (tplHasNotif(t) ? fills : gaps).push(notif)
   if (smsOn(c)) ((t.sms || '').trim() ? fills : gaps).push(smsW)
   if (c.ch.email) {
@@ -302,7 +302,7 @@ export function notCovered(c: Compose, groups: Group[], k: CoverCh): NotCovered[
     const srcs = src[id]
     if (id.indexOf('x:') === 0) {
       const v = id.slice(2), ph = v.indexOf('@') < 0
-      // outside contacts have no tWorkspace account
+      // outside contacts have no Workspace account
       const ok = k === 'email' ? !ph : k === 'push' ? sms && ph : false
       if (!ok) out.push({ id, p: null, name: v, srcs, reason: ph ? L('Phone only', '只有電話') : L('Email only', '只有 Email') })
       return

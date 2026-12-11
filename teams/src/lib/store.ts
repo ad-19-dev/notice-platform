@@ -49,7 +49,7 @@ export function useApp() {
   return useSyncExternalStore(cb => { subs.add(cb); return () => { subs.delete(cb) } }, () => state)
 }
 export function setLang(lang: Lang) {
-  try { localStorage.setItem('mnp-lang', lang) } catch { /* storage blocked */ }
+  try { localStorage.setItem('mc-lang', lang) } catch { /* storage blocked */ }
   document.documentElement.lang = lang === 'zh' ? 'zh-Hant' : 'en'
   setApp({ lang })
 }

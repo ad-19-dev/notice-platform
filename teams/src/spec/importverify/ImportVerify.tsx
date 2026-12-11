@@ -194,7 +194,7 @@ export default function ImportVerify() {
     <>
       <div className="spec-top">
         <div className="spec-wrap flex flex-col gap-1 pt-4 pb-3">
-          <span className="spec-eyebrow">MNP · Batch import · 比較</span>
+          <span className="spec-eyebrow">Message Center · Batch import · 比較</span>
           <h1 className="spec-h1">批次匯入：現在的做法、按 Add 再驗證、折衷版</h1>
           <span className="text-caption text-fg-secondary">2026/11/17 · 三個版本都可以直接操作（按 Batch import 開啟），用的是原型的範例資料與比對規則；不影響原型。</span>
         </div>

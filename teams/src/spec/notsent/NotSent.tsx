@@ -198,7 +198,7 @@ export default function NotSent() {
     <>
       <div className="spec-top">
         <div className="spec-wrap flex flex-col gap-1 pt-4 pb-3">
-          <span className="spec-eyebrow">MNP · Sent details · Demo</span>
+          <span className="spec-eyebrow">Message Center · Sent details · Demo</span>
           <h1 className="spec-h1">未送出與 Resend 的 demo</h1>
           <span className="text-caption text-fg-secondary">2026/11/16 · 回覆原型上兩則提問。每個 mock 都可以操作（搜尋、Status 篩選、Show them、Resend、點 {N} not sent），不影響原型。範例：一則 Device Notifications (SMS)，{PPL.length} 人，其中 {N} 人完全沒收到。</span>
         </div>

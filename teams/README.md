@@ -1,4 +1,4 @@
-# MNP prototype：團隊版（發送空間）
+# Message Center prototype：團隊版（發送空間）
 
 加上「發送空間」：每則訊息、每個收件群組、每個模板都只屬於一個空間。
 規則寫在 `src/lib/teams.ts`，建立與設定團隊（同一個對話框）在 `src/components/TeamPanels.tsx`，
@@ -24,7 +24,7 @@
 | 列表篩選 | 狀態、通道是工具列右側有外框（tertiary）的篩選按鈕（值少且固定）；寄件人、模板、建立者用搜尋找（值多且是文字） |
 | 群組成員 | 第一步加入群組或組織後，點「人數」開對話框，可搜尋成員（方案 C）；選群組的選單不再展開成員 |
 | Toast | 只有一行標題，不加描述（DS 預設 4 秒自動關閉） |
-| 頁首 | 第一列麵包屑（目前頁面粗體）與新增按鈕，第二列是空間的分頁（DS ChromeHeader tabsSlot）；內容區只留空間說明。側欄頂部只有粗體 MNP 和最右側的收合按鈕 |
+| 頁首 | 第一列麵包屑（目前頁面粗體）與新增按鈕，第二列是空間的分頁（DS ChromeHeader tabsSlot）；內容區只留空間說明。側欄頂部只有粗體 Message Center 和最右側的收合按鈕 |
 | SMS 核准 | 畫面上不出現審核單位的名稱，一律寫「SMS approval / SMS 核准」和「the SMS reviewer / SMS 審核人員」；機制（SMS 需核准、緊急可略過並留紀錄）都保留 |
 | SMS 備援 | 詳情的各通道裡排在 Device Notifications 正下方、縮排；Device Notifications 的失敗名單標出「Delivered via SMS」 |
 

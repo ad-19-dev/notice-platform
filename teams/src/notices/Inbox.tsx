@@ -1,7 +1,7 @@
-// tNotice (2026-11-24): where people read the notices MNP sends to the tNotice channel.
+// Notices (2026-11-24): where people read the notices Message Center sends to the Notices channel.
 // Not mail: no reply, forward or compose, and no folders or sender groups (PM: automatic groups would grow without end).
 // Two panels (second layout, 2026-11-24, replacing the sidebar + list + reader):
-//   left:  tNotice and the panel toggle; All / Unread tabs (Unread counts what's unread); search; View settings (sort and
+//   left:  Notices and the panel toggle; All / Unread tabs (Unread counts what's unread); search; View settings (sort and
 //          filter in one menu) and Mark all as read; the list
 //   right: the open notice's title on top, its content below. No other actions for now.
 // The left panel folds away with the toggle (it then sits at the top left of the right panel); under 768px one panel
@@ -20,7 +20,7 @@ type Show = 'all' | 'unread'
 type Sort = 'new' | 'old'
 type When = 'any' | 'today' | 'week' | 'month'
 
-// one-line toasts, no description (as in MNP)
+// one-line toasts, no description (as in Message Center)
 const say = (title: string) => toast({ variant: 'success', title })
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const day = (at: string) => at.slice(0, 10)
@@ -92,7 +92,7 @@ export default function Inbox() {
 
   const left = (
     <section aria-label="Notices" className="flex h-full min-h-0 flex-col">
-      {/* tNotice and the panel toggle, with All / Unread as the header's tabs (DS ChromeHeader tabsSlot) */}
+      {/* Notices and the panel toggle, with All / Unread as the header's tabs (DS ChromeHeader tabsSlot) */}
       <ChromeHeader className="bg-surface" tabsSlot={
         <Tabs value={show} onValueChange={v => setShow(v as Show)}>
           <TabsList aria-label="Show">
@@ -102,7 +102,7 @@ export default function Inbox() {
         </Tabs>
       }>
         {/* DS header title size (text-body-lg, header-canonical §5), bold (2026-11-24) */}
-        <span className="min-w-0 flex-1 truncate text-body-lg font-bold">tNotice</span>
+        <span className="min-w-0 flex-1 truncate text-body-lg font-bold">Notices</span>
         {narrow ? null : toggle}
       </ChromeHeader>
       {/* search, then the list's two tools */}
@@ -240,7 +240,7 @@ function NoticeList({ shown, openId, onOpen, show, setShow, q, clearSearch, grou
           {q ? <Empty icon={SearchX} title="No matching notices" description="Try another word." action={<Button variant="secondary" size="sm" onClick={clearSearch}>Clear search</Button>} />
             : filtered ? <Empty icon={SearchX} title="No notices match these filters" description="Change the view settings to see more." action={<Button variant="secondary" size="sm" onClick={resetFilters}>Clear filters</Button>} />
             : show === 'unread' ? <Empty icon={MailOpen} title="All caught up" description="You’ve read every notice." action={<Button variant="secondary" size="sm" onClick={() => setShow('all')}>Show all</Button>} />
-            : <Empty icon={MailOpen} title="No notices" description="Notices sent to you on tNotice show up here." />}
+            : <Empty icon={MailOpen} title="No notices" description="Notices sent to you on Notices show up here." />}
         </div>
       )}
     </div>

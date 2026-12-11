@@ -23,7 +23,7 @@ export default function NewMsgSpec() {
       <div className="spec-top">
         <div className="spec-wrap flex flex-col gap-2 pt-4">
           <div className="flex min-w-0 flex-col gap-1">
-            <span className="spec-eyebrow">MNP · 發送訊息</span>
+            <span className="spec-eyebrow">Message Center · 發送訊息</span>
             <h1 className="spec-h1">New message：UI Flow 與設計規格</h1>
             <span className="text-caption text-fg-secondary">2026/11/07 · 畫面取自 <a className="text-primary hover:underline" href={PROTO} target="_blank" rel="noreferrer">單一通道紀錄版 prototype</a>（需密碼）。</span>
           </div>
@@ -223,7 +223,7 @@ function Flow({ go }: { go: (k: TabKey) => void }) {
 function Frame() {
   return (
     <>
-      <Section eyebrow="Header" title="頁首" lead="頁首是麵包屑：空間名稱 › New message。點空間名稱等同 Cancel：已經填了內容時，先確認是否離開。右側沒有標籤；需不需要核准，看步驟 1 Delivery method 的 Need ICSD approval 標籤與送出後的 toast。">{null}</Section>
+      <Section eyebrow="Header" title="頁首" lead="頁首是麵包屑：空間名稱 › New message。點空間名稱等同 Cancel：已經填了內容時，先確認是否離開。右側沒有標籤；需不需要核准，看步驟 1 Delivery method 的 Need ITSD approval 標籤與送出後的 toast。">{null}</Section>
       <Section eyebrow="Steps" title="步驟列" lead="設計系統 Steps（水平）。">
         <SpecTable head={['項目', '規格']} nowrap={[0]} rows={[
           ['步驟名稱', <><Copy en="Channels & audience" zh="通道與收件人" />、<Copy en="Message" zh="訊息內容" />、<Copy en="Schedule & preview" zh="排程與預覽" /></>],
@@ -332,10 +332,10 @@ function Step1() {
         <SpecTable head={['項目', '規格']} nowrap={[0]} rows={[
           ['Delivery method', <>淺灰底（neutral-1）、細框線、圓角的區塊，內距 tight，在三張通道卡片下方、同寬。區塊標題 <Copy en="Delivery method" zh="傳送方式" />（semibold）；下方二選一（設計系統 RadioGroup，直向），兩個選項名稱也是 semibold。預設 PNS only。</>],
           ['選項一', <><Copy en="PNS only" zh="只用 PNS" />；說明 <Copy en="Send a push notification via PNS only. No SMS if the device is unreachable." zh="只透過 PNS 傳送推播通知；裝置收不到時不改發 SMS。" /></>],
-          ['選項二', <><Copy en="PNS + SMS fallback" zh="PNS + SMS 備援" />，旁邊 amber 標籤 <Copy en="Need ICSD approval" zh="需 ICSD 核准" />；說明 <Copy en="PNS is prioritized, with SMS as a backup if the device is unreachable via PNS. (Requires ICSD approval upon submission — takes 3 working days.)" zh="優先使用 PNS；裝置無法透過 PNS 收到時，改以 SMS 備援。（送出後需經 ICSD 核准，約 3 個工作天。）" /></>],
+          ['選項二', <><Copy en="PNS + SMS fallback" zh="PNS + SMS 備援" />，旁邊 amber 標籤 <Copy en="Need ITSD approval" zh="需 ITSD 核准" />；說明 <Copy en="PNS is prioritized, with SMS as a backup if the device is unreachable via PNS. (Requires ITSD approval upon submission — takes 3 working days.)" zh="優先使用 PNS；裝置無法透過 PNS 收到時，改以 SMS 備援。（送出後需經 ITSD 核准，約 3 個工作天。）" /></>],
           ['緊急送出的位置', '選了 PNS + SMS fallback 後，緊急送出勾選框縮排在第二個選項下方，沒有外框、沒有標題，也不用填原因。'],
           ['緊急送出', <>勾選框 <Copy en="It’s urgent: send without waiting for SMS approval" zh="這是緊急訊息，不等 SMS 核准直接傳送" />，下方沒有說明文字（「僅限緊急、會留存紀錄」的說明放在送出前的確認對話框）。</>],
-          ['有外部收件人', '緊急送出只略過 ICSD，仍要主管核准；步驟 1 不另外提示。'],
+          ['有外部收件人', '緊急送出只略過 ITSD，仍要主管核准；步驟 1 不另外提示。'],
           ['外部聯絡人與通道不符', <>加入後又取消對應的通道（例：先勾 Email、加了外部 Email，再取消 Email），按 Next 會擋下，收件人區塊下方紅字：<Copy en="Outside email addresses need the Email channel. Select Email or remove them." zh="外部 Email 需要 Email 通道。請勾選 Email，或移除這些收件人。" />；外部電話沒有 SMS 備援時：<Copy en="Outside phone numbers need SMS fallback. Select it or remove them." zh="外部電話需要 SMS 備援。請選擇 SMS 備援，或移除這些收件人。" /></>],
           ['SMS 寄到哪支手機', <>和 GMC 一樣，在收件人表格裡逐列選：選了 PNS + SMS fallback 後，表格多出 <Copy en="Company phone" zh="公務手機" />、<Copy en="Personal phone" zh="私人手機" /> 兩欄（各 176 寬，固定）。每列預設勾公務手機、不勾私人手機；表頭的勾選框可全選、全不選，部分勾選時是半選。組織與群組是整列一起勾。外部電話與外部 Email 這兩欄顯示「—」。每位員工都有公務手機；沒有登記私人手機的人，Personal phone 欄顯示「—」（不能勾，表頭全選也不算這些列）。不再有 No phone 標籤（2026-11-16）。組織與群組勾了私人手機時，只寄給有登記私人手機的成員。每列至少要勾一支，否則不能到下一步：<Copy en="Choose at least one phone for each audience." zh="每一列收件人至少要選一支手機。" /></>],
         ]} />

@@ -1,6 +1,6 @@
-# MNP Prototype
+# Message Center Prototype
 
-用 [`@qijenchen/design-system`](https://github.com/ajenchen/design-system) 做的 MNP 可互動 prototype（單一通道紀錄版，團隊版）。
+用 [`@qijenchen/design-system`](https://github.com/ajenchen/design-system) 做的 Message Center 可互動 prototype（單一通道紀錄版，團隊版）。
 
 | 內容 | 檔案 | 線上網址（需輸入密碼） |
 |---|---|---|
@@ -8,9 +8,9 @@
 | 單一通道紀錄 UI Flow 與設計規格（列表、狀態規則、訊息詳情面板、操作與對話框） | `teams/split-spec.html`、`teams/src/spec/split/`、`tools/split-shots.mjs` | https://claude.ai/artifact/7mVq135xnDXPMmZJ6rj4mc |
 | New message UI Flow 與設計規格 | `teams/newmsg-spec.html`、`teams/src/spec/newmsg/`、`tools/newmsg-shots.mjs` | https://claude.ai/artifact/7ecvVKR6PMEQ85j34Uyn72 |
 | 電話號碼去重複 | `teams/phone-dedupe.html`、`teams/src/spec/phone/` | https://claude.ai/artifact/WqrJimaxppL7URT7ugpCqw |
-| tNotice 通道：New message step 1 多第四個通道（`?ch=add`） | `teams/src/lib/variant.ts`，`VITE_CH=add` 建置 | https://claude.ai/artifact/2iFubmsiJvqejMA7ZXtYEX |
-| tNotice 通道：取代 Desktop notifications（`?ch=replace`） | `teams/src/lib/variant.ts`，`VITE_CH=replace` 建置 | https://claude.ai/artifact/GJfntkcjin7TTXbUYnYwuf |
-| tNotice（接收端：收 MNP 發到 tNotice 通道的通知，左清單右內容） | `teams/tnotice.html`、`teams/src/tnotice/` | https://claude.ai/artifact/9TyA4u3PHy9wFWD2ktMCm5 |
+| Notices 通道：New message step 1 多第四個通道（`?ch=add`） | `teams/src/lib/variant.ts`，`VITE_CH=add` 建置 | https://claude.ai/artifact/2iFubmsiJvqejMA7ZXtYEX |
+| Notices 通道：取代 Desktop notifications（`?ch=replace`） | `teams/src/lib/variant.ts`，`VITE_CH=replace` 建置 | https://claude.ai/artifact/GJfntkcjin7TTXbUYnYwuf |
+| Notices（接收端：收 Message Center 發到 Notices 通道的通知，左清單右內容） | `teams/notices.html`、`teams/src/notices/` | https://claude.ai/artifact/9TyA4u3PHy9wFWD2ktMCm5 |
 | DS 元件對照表（開發用） | `teams/dsmap.html`、`teams/src/spec/dsmap/` | https://claude.ai/artifact/9WA7buwYsx25gqTU8nhFWX |
 
 密碼不放在這個儲存庫裡，請另外保管。
@@ -39,7 +39,7 @@ npm run build      # 輸出到 teams/dist/
 
 ```
 cd teams && npx vite build && cd ..
-node tools/lock.mjs <密碼> publish/mnp-teams-per-channel.html teams "MNP Teams · 單一通道紀錄"
+node tools/lock.mjs <密碼> publish/mc-teams-per-channel.html teams "Message Center Teams · 單一通道紀錄"
 ```
 
 各份規格頁各有自己的建置設定，輸出到各自的資料夾後再加密：

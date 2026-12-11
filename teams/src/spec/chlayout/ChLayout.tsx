@@ -1,7 +1,7 @@
-// Comparison (2026-12-04): how New message step 1 lays out the channels now that tWorkspace announcement brings its own
+// Comparison (2026-12-04): how New message step 1 lays out the channels now that Workspace announcement brings its own
 // options. A: cards side by side (as now), options in grey frames under the cards. B: one channel per row, its options
 // opened under it. Both are live and include the three changes asked for the same day: an In-app notice option
-// (inside the apps on tWorkspace), Modal only when Urgent is ticked, and a red urgent Top banner with a warning
+// (inside the apps on Workspace), Modal only when Urgent is ticked, and a red urgent Top banner with a warning
 // triangle. Nothing here changes the prototype.
 import * as React from 'react'
 import { Alert, Button, Checkbox, RadioGroup, RadioGroupItem, Tag, cn } from '@qijenchen/design-system'
@@ -14,7 +14,7 @@ interface St { ch: Record<Ch, boolean>; sms: boolean; smsUrgent: boolean; urgent
 const START: St = { ch: { workspace: true, push: true, desktop: false, email: false }, sms: false, smsUrgent: false, urgent: false, app: false, banner: false, modal: false }
 
 const CHS: { k: Ch; name: string; desc: React.ReactNode; icon: LucideIcon }[] = [
-  { k: 'workspace', name: 'tWorkspace announcement', desc: 'Post a notice on tWorkspace.', icon: Megaphone },
+  { k: 'workspace', name: 'Workspace announcement', desc: 'Post a notice on Workspace.', icon: Megaphone },
   { k: 'push', name: 'Mobile notifications', desc: <>Push to the <b className="font-medium">"Device Notifications" App</b> on company iPhones, with optional SMS fallback.</>, icon: Smartphone },
   { k: 'desktop', name: 'Desktop notifications', desc: 'Push to the company Windows PCs.', icon: Monitor },
   { k: 'email', name: 'Email', desc: 'Company mailbox, with formatting and files.', icon: Mail },
@@ -32,7 +32,7 @@ function useSt() {
   return { s, set, toggle }
 }
 
-// tWorkspace announcement's options: Urgent, then where else it shows. Modal only appears once Urgent is ticked.
+// Workspace announcement's options: Urgent, then where else it shows. Modal only appears once Urgent is ticked.
 function WsOptions({ s, set }: { s: St; set: (p: Partial<St>) => void }) {
   return (
     <div className="flex flex-col gap-3">
@@ -41,20 +41,20 @@ function WsOptions({ s, set }: { s: St; set: (p: Partial<St>) => void }) {
         description="Marked with a red Urgent tag. Urgent announcements can also open as a modal." />
       <div className="border-t border-divider" />
       <span className="flex flex-col gap-0.5">
-        <span className="text-body font-semibold">Also show in tWorkspace</span>
+        <span className="text-body font-semibold">Also show in Workspace</span>
         <span className="text-body text-fg-secondary">Optional. The announcement is always posted; pick where else people see it.</span>
       </span>
       <div className="flex flex-col gap-3">
         <Checkbox checked={s.app} onCheckedChange={v => set({ app: !!v })}
           label={<span className="font-semibold">In-app notice</span>}
-          description="Shown inside the apps on tWorkspace, such as tKMS, tTask and tChat." />
+          description="Shown inside the apps on Workspace, such as Wiki, Tasks and Chat." />
         <Checkbox checked={s.banner} onCheckedChange={v => set({ banner: !!v })}
           label={<span className="font-semibold">Top banner</span>}
-          description="Pinned as a banner at the top of tWorkspace." />
+          description="Pinned as a banner at the top of Workspace." />
         {s.urgent ? (
           <Checkbox checked={s.modal} onCheckedChange={v => set({ modal: !!v })}
             label={<span><span className="font-semibold">Modal</span> <span className="text-fg-secondary">(urgent only)</span></span>}
-            description="Opens in a modal when people open tWorkspace, until they acknowledge it." />
+            description="Opens in a modal when people open Workspace, until they acknowledge it." />
         ) : null}
       </div>
     </div>
@@ -66,8 +66,8 @@ function MobileOptions({ s, set }: { s: St; set: (p: Partial<St>) => void }) {
       <span className="text-body font-semibold">Delivery method</span>
       <RadioGroup value={s.sms ? 'sms' : 'pns'} onValueChange={v => set({ sms: v === 'sms', ...(v === 'sms' ? {} : { smsUrgent: false }) })} aria-label="Mobile notifications delivery method" className="flex flex-col gap-3">
         <RadioGroupItem value="pns" label={<span className="font-semibold">PNS only</span>} description="Send a push notification via PNS only. No SMS if the device is unreachable." />
-        <RadioGroupItem value="sms" label={<span className="inline-flex items-center gap-2"><span className="font-semibold">PNS + SMS fallback</span><Tag size="sm" color="amber">Need ICSD approval</Tag></span>}
-          description="PNS is prioritized, with SMS as a backup if the device is unreachable via PNS. (Requires ICSD approval upon submission — takes 3 working days.)" />
+        <RadioGroupItem value="sms" label={<span className="inline-flex items-center gap-2"><span className="font-semibold">PNS + SMS fallback</span><Tag size="sm" color="amber">Need ITSD approval</Tag></span>}
+          description="PNS is prioritized, with SMS as a backup if the device is unreachable via PNS. (Requires ITSD approval upon submission — takes 3 working days.)" />
       </RadioGroup>
       {/* as in the prototype: urgent send belongs to SMS fallback, one indented checkbox under the second option */}
       {s.sms ? (
@@ -153,18 +153,18 @@ export default function ChLayout() {
         <div className="spec-wrap flex flex-col gap-1 pt-4 pb-3">
           <span className="spec-eyebrow">Message Center · New message 步驟 1 · 比較方案</span>
           <h1 className="spec-h1">通道選擇的排法</h1>
-          <span className="text-caption text-fg-secondary">2026/12/04 · 版本 A（tWorkspace announcement 為第四個通道）。兩種排法都可以直接勾選；這頁不影響原型。</span>
+          <span className="text-caption text-fg-secondary">2026/12/04 · 版本 A（Workspace announcement 為第四個通道）。兩種排法都可以直接勾選；這頁不影響原型。</span>
         </div>
       </div>
       <main className="spec-wrap spec-main">
-        <Section eyebrow="Context" title="為什麼要重新排" lead="通道變成 4 個，tWorkspace announcement 又帶了自己的選項（Urgent、In-app notice、Top banner、Modal），Mobile notifications 也有傳送方式。現在的卡片橫排在寬度不夠時會換行，選項也都堆在卡片下方，看不出屬於哪個通道。">
+        <Section eyebrow="Context" title="為什麼要重新排" lead="通道變成 4 個，Workspace announcement 又帶了自己的選項（Urgent、In-app notice、Top banner、Modal），Mobile notifications 也有傳送方式。現在的卡片橫排在寬度不夠時會換行，選項也都堆在卡片下方，看不出屬於哪個通道。">
           <Notes items={[
-            { title: '這頁同時放了今天的三個調整', body: '新增「In-app notice」（tKMS、tTask、tChat 等 AP 內嵌公告）；Modal 只有勾了 Urgent 才會出現，取消 Urgent 時 Modal 也一起取消；Urgent 的 Top banner 改成紅色、紅色三角形警示圖示。' },
+            { title: '這頁同時放了今天的三個調整', body: '新增「In-app notice」（Wiki、Tasks、Chat 等 AP 內嵌公告）；Modal 只有勾了 Urgent 才會出現，取消 Urgent 時 Modal 也一起取消；Urgent 的 Top banner 改成紅色、紅色三角形警示圖示。' },
             { title: '確認後再改回原型', body: '選定排法後，連同上面三個調整一起改進 prototype 的版本 A、B。' },
           ]} />
         </Section>
 
-        <Section eyebrow="Option A" title="A：卡片橫排（現在的做法）" lead="四張卡片並排，勾選後各自的選項放在所有卡片下方的灰框裡（tWorkspace 的在前、Mobile 的在後）。">
+        <Section eyebrow="Option A" title="A：卡片橫排（現在的做法）" lead="四張卡片並排，勾選後各自的選項放在所有卡片下方的灰框裡（Workspace 的在前、Mobile 的在後）。">
           <OptionA />
         </Section>
 
@@ -195,7 +195,7 @@ export default function ChLayout() {
 
         <Section eyebrow="Open questions" title="待確認">
           <Notes items={[
-            { title: 'In-app notice 要不要選 AP？', body: '這頁先做成一個勾選框（所有 AP 都顯示）。如果要指定只在 tKMS、tTask 等某些 AP 顯示，勾選後可以再多一個 AP 選單。' },
+            { title: 'In-app notice 要不要選 AP？', body: '這頁先做成一個勾選框（所有 AP 都顯示）。如果要指定只在 Wiki、Tasks 等某些 AP 顯示，勾選後可以再多一個 AP 選單。' },
             { title: 'In-app notice 的內容', body: '它在第二步需要自己的欄位嗎（像 Top banner 只有一行文字），還是直接用公告的標題？' },
           ]} />
         </Section>

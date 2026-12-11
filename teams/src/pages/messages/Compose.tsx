@@ -13,7 +13,7 @@ import {
   AlertTriangle, AppWindow, LayoutPanelTop, PanelTop, Building2, CalendarClock, ChevronLeft, ChevronRight, FlaskConical, Globe, LayoutTemplate, Mail,
   CircleCheck, Clock, Calculator, ArrowLeft, ArrowRight, FileText, Hash, MessageSquareText, Monitor, Phone, Plus, Save, Search, Send, ShieldAlert, ShieldCheck, Smartphone, Upload, UserPlus, Users, X, Zap, BookUser, UserRound, UsersRound } from 'lucide-react'
 import {
-  CAP, CH_CARDS, WS_ALL_APPS, WS_APPS, DESK, ICSD, LIM, ORGS, PMAP, SUPERVISOR, noPhoneCell, smsMax, cleanHtml, cutAt, flatten, fmtN, fmtSize, fromIso, isExtMvpn, isExtPhone,
+  CAP, CH_CARDS, WS_ALL_APPS, WS_APPS, DESK, ITSD, LIM, ORGS, PMAP, SUPERVISOR, noPhoneCell, smsMax, cleanHtml, cutAt, flatten, fmtN, fmtSize, fromIso, isExtMvpn, isExtPhone,
   pad, placeholders, toIso, tplFormats, tplHasNotif, vwidth, type WsPrio, type Channel, type Person, type Template, type Tag as RTag,
   ME,
 } from '../../lib/data'
@@ -197,7 +197,7 @@ function ChCard({ m, k }: { m: SendCtl; k: Channel }) {
   )
 }
 
-// the tWorkspace versions list the channels one per row (comparison layout B, 2026-12-04); the original keeps the cards
+// the Workspace versions list the channels one per row (comparison layout B, 2026-12-04); the original keeps the cards
 const ROWS = WS_ADD || WS_REPLACE
 const OptFrame = ({ children }: { children: React.ReactNode }) => (
   <div className="flex flex-col gap-3 rounded-lg border border-divider bg-[var(--color-neutral-1)] p-[var(--layout-space-tight)]">{children}</div>
@@ -228,11 +228,11 @@ function MobileOptions({ m }: { m: SendCtl }) {
         <RadioGroupItem value="pns" label={<span className="font-semibold">{L('PNS only', '只用 PNS')}</span>}
           description={L('Send a push notification via PNS only. No SMS if the device is unreachable.', '只透過 PNS 傳送推播通知；裝置收不到時不改發 SMS。')} />
         <RadioGroupItem value="sms"
-          label={<span className="inline-flex items-center gap-2"><span className="font-semibold">{L('PNS + SMS fallback', 'PNS + SMS 備援')}</span>{ICSD ? <Tag size="sm" color="amber">{L('Need ICSD approval', '需 ICSD 核准')}</Tag> : null}</span>}
-          description={L('PNS is prioritized, with SMS as a backup if the device is unreachable via PNS. (Requires ICSD approval upon submission — takes 3 working days.)', '優先使用 PNS；裝置無法透過 PNS 收到時，改以 SMS 備援。（送出後需經 ICSD 核准，約 3 個工作天。）')} />
+          label={<span className="inline-flex items-center gap-2"><span className="font-semibold">{L('PNS + SMS fallback', 'PNS + SMS 備援')}</span>{ITSD ? <Tag size="sm" color="amber">{L('Need ITSD approval', '需 ITSD 核准')}</Tag> : null}</span>}
+          description={L('PNS is prioritized, with SMS as a backup if the device is unreachable via PNS. (Requires ITSD approval upon submission — takes 3 working days.)', '優先使用 PNS；裝置無法透過 PNS 收到時，改以 SMS 備援。（送出後需經 ITSD 核准，約 3 個工作天。）')} />
       </RadioGroup>
       {/* urgent send belongs to SMS fallback: one indented checkbox under the second option, no reason to fill in */}
-      {ICSD && c.ch.sms ? (
+      {ITSD && c.ch.sms ? (
         <div className="ml-7">
           <Checkbox checked={c.urgent} onCheckedChange={() => m.setC({ urgent: !c.urgent })}
             label={L('It’s urgent: send without waiting for SMS approval', '這是緊急訊息，不等 SMS 核准直接傳送')} />
@@ -241,7 +241,7 @@ function MobileOptions({ m }: { m: SendCtl }) {
     </>
   )
 }
-// tWorkspace announcement's options (2026-12-04; wording cut down the same day): its priority (plain text, a coloured dot
+// Workspace announcement's options (2026-12-04; wording cut down the same day): its priority (plain text, a coloured dot
 // for Important and Urgent), then where else it shows, each with a thumbnail in the priority's colour; Modal is for
 // urgent announcements only
 function WsOptions({ m }: { m: SendCtl }) {
@@ -261,7 +261,7 @@ function WsOptions({ m }: { m: SendCtl }) {
         <RadioGroupItem value="urgent" label={<PrioText p="urgent" />} />
       </RadioGroup>
       <div className="border-t border-divider" />
-      <span className="text-body font-semibold">{L('Also show in tWorkspace', '同時顯示在 tWorkspace')}</span>
+      <span className="text-body font-semibold">{L('Also show in Workspace', '同時顯示在 Workspace')}</span>
       <div className="flex flex-col gap-3">
         {place('app', c.wsApp, v => m.setC({ wsApp: v }), <span className="font-semibold">{L('In-app notice', 'AP 內嵌公告')}</span>, L('Inside the apps you pick.', '顯示在你指定的 AP 裡。'))}
         {place('banner', c.wsBanner, v => m.setC({ wsBanner: v }), <span className="font-semibold">{L('Global top banner', '全域置頂橫幅')}</span>, L('Across the top of every page.', '每個頁面的最上方。'))}
@@ -282,7 +282,7 @@ function Step1({ m, e }: { m: SendCtl; e: Errs }) {
       <Section title={L('Channels', '通道')}>
         <div className="flex flex-col gap-[var(--layout-space-tight)]">
           {ROWS ? (
-            // tWorkspace study (2026-12-04, layout B of the comparison): one channel per row, its options opened right
+            // Workspace study (2026-12-04, layout B of the comparison): one channel per row, its options opened right
             // under it; no frame, no dividers, no tint on picked rows
             <div className="flex flex-col gap-1">
               {CH_CARDS.map(k => <ChRow key={k} m={m} k={k} />)}
@@ -351,7 +351,7 @@ function ReachByChannel({ m, rc }: { m: SendCtl; rc: Reach }) {
     <Section title={L('Message Coverage by Channel', '各通道訊息涵蓋')} sub={L('Estimated reach across selected channels.', '所選通道預估可觸及的人數。')}>
       {checked ? (
         <div className="flex flex-col divide-y divide-divider rounded-md border border-divider">
-          {/* in the channels' order (tNotice first in the study, 2026-11-24) */}
+          {/* in the channels' order (Notices first in the study, 2026-11-24) */}
           {CH_CARDS.filter(k => c.ch[k]).map(k => line(k as CoverCh))}
         </div>
       ) : (
@@ -441,7 +441,7 @@ function Step2({ m, e }: { m: SendCtl; e: Errs }) {
     <Section title={c.only ? L('Edit content', '編輯內容') : L('Message details', '訊息詳情')} sub={c.only ? L('Changes apply to ' + CHN[c.only].name + ' only. ' + (WS_ADD ? 'Recipients' : 'Audiences') + ' and other channels stay the same.', '只會改到 ' + CHN[c.only].name + '，收件人和其他通道不變。') : (WS_ADD ? L('Compose the message title and body to be sent to your recipients.', '撰寫要傳送給收件人的訊息標題和內容。') : L('Compose the message title and body to be sent to your audience.', '撰寫要傳送給收件人的訊息標題和內容。'))}>
       <div className="flex flex-col gap-[calc(var(--layout-space-loose)*2)]">
         {c.only ? null : <TplChoice m={m} />}
-        {/* tNotice first, as in step 1 (study, 2026-11-24) */}
+        {/* Notices first, as in step 1 (study, 2026-11-24) */}
         {wsOn(c) ? <WorkspaceBlock m={m} e={e} show={show} /> : null}
         {/* its top banner and modal, each with its own text, like SMS fallback under Mobile notifications (2026-12-04) */}
         {wsOn(c) && c.wsApp ? <WsAppBlock m={m} e={e} show={show} /> : null}
@@ -490,7 +490,7 @@ function Step2({ m, e }: { m: SendCtl; e: Errs }) {
   )
 }
 
-// tNotice (study, 2026-11-24): a title and formatted content, read in tNotice like a page, so no sender and no short limits
+// Notices (study, 2026-11-24): a title and formatted content, read in Notices like a page, so no sender and no short limits
 function WorkspaceBlock({ m, e, show }: { m: SendCtl; e: Errs; show: (k: keyof Errs, v: string, n: number) => string }) {
   const c = m.s.c, tried2 = !!(c.tried || {})[2], k: Channel = WS_REPLACE ? 'desktop' : 'workspace'
   const eTitle = show('wtitle', c.wTitle, LIM.wTitle), eBody = e.wbody && tried2 ? e.wbody : ''
@@ -532,7 +532,7 @@ function WsAppBlock({ m, e, show }: { m: SendCtl; e: Errs; show: (k: keyof Errs,
 function WsBannerBlock({ m, show }: { m: SendCtl; show: (k: keyof Errs, v: string, n: number) => string }) {
   const c = m.s.c
   return (
-    <FormatBlock title={L('Global top banner', '全域置頂橫幅')} icon={PanelTop} desc={L('Pinned across the top of every tWorkspace page. Its View details button, always there, opens the full announcement.', '置頂在 tWorkspace 每個頁面的最上方。固定會有「View details」按鈕，點擊後開啟完整公告。')}>
+    <FormatBlock title={L('Global top banner', '全域置頂橫幅')} icon={PanelTop} desc={L('Pinned across the top of every Workspace page. Its View details button, always there, opens the full announcement.', '置頂在 Workspace 每個頁面的最上方。固定會有「View details」按鈕，點擊後開啟完整公告。')}>
       <WsField m={m} id="f-wbtext" label={L('Banner text', '橫幅文字')} k="wbText" v={c.wbText} lim={LIM.wbText} err={show('wbtext', c.wbText, LIM.wbText)} />
     </FormatBlock>
   )
@@ -540,7 +540,7 @@ function WsBannerBlock({ m, show }: { m: SendCtl; show: (k: keyof Errs, v: strin
 function WsModalBlock({ m, show }: { m: SendCtl; show: (k: keyof Errs, v: string, n: number) => string }) {
   const c = m.s.c
   return (
-    <FormatBlock title={L('Modal', '彈出視窗')} icon={AppWindow} desc={L('Opens when people open tWorkspace, until they acknowledge it.', '使用者開啟 tWorkspace 時彈出，直到按下確認。')}>
+    <FormatBlock title={L('Modal', '彈出視窗')} icon={AppWindow} desc={L('Opens when people open Workspace, until they acknowledge it.', '使用者開啟 Workspace 時彈出，直到按下確認。')}>
       <WsField m={m} id="f-wmtitle" label={L('Title', '標題')} k="wmTitle" v={c.wmTitle} lim={LIM.wmTitle} err={show('wmtitle', c.wmTitle, LIM.wmTitle)} />
       {/* short formatted content: links and lists (2026-12-04); the Acknowledge button is always there, so it isn't written */}
       <FormField id="f-wmbody" label={L('Content', '內容')} required count={c.wmText.trim().length + ' / ' + LIM.wmContent} over={c.wmText.trim().length > LIM.wmContent} hint={L('Supports links and lists. The Acknowledge button is always there.', '支援連結和清單。「Acknowledge」按鈕固定會有。')} error={show('wmcontent', c.wmText, LIM.wmContent)}>
@@ -583,7 +583,7 @@ function RvRow({ icon, k, v, q, warn, edit }: { icon: typeof Mail; k: string; v:
 
 // what each audience will see, on a close-to-real device, one channel at a time
 function Preview({ c, counts }: { c: Compose; counts: Partial<Record<PreviewChannel, number>> }) {
-  // tNotice first (study): its own preview, also in Desktop notifications' slot in ?ch=replace
+  // Notices first (study): its own preview, also in Desktop notifications' slot in ?ch=replace
   const chs = ([...(wsOn(c) ? ['workspace'] : []), ...(wsOn(c) && c.wsApp ? ['wsapp'] : []), ...(wsOn(c) && c.wsBanner ? ['wsbanner'] : []), ...(wsOn(c) && wsModalOn(c) ? ['wsmodal'] : []), 'push', ...(WS_REPLACE ? [] : ['desktop']), 'sms', 'email'] as PreviewChannel[]).filter(k => k === 'workspace' || k === 'wsapp' || k === 'wsbanner' || k === 'wsmodal' || c.ch[k as Channel])
   const [cur, setCur] = React.useState<PreviewChannel>(chs[0])
   const k = chs.indexOf(cur) >= 0 ? cur : chs[0]
@@ -677,17 +677,17 @@ function FootBar({ m }: { m: SendCtl }) {
 }
 
 function ResultView({ m }: { m: SendCtl }) {
-  const r = m.s.c.result!, ap = r.ap, both = ap.mgr && ap.icsd
+  const r = m.s.c.result!, ap = r.ap, both = ap.mgr && ap.itsd
   const rows = [
     { k: L('Request ID', '申請編號'), v: r.reqId },
-    { k: L('Approver', '審核人'), v: both ? SUPERVISOR + L(', then the SMS reviewer', '，再由 SMS 審核人員') : ap.icsd ? L('SMS reviewer', 'SMS 審核人員') : SUPERVISOR },
+    { k: L('Approver', '審核人'), v: both ? SUPERVISOR + L(', then the SMS reviewer', '，再由 SMS 審核人員') : ap.itsd ? L('SMS reviewer', 'SMS 審核人員') : SUPERVISOR },
     { k: L('Channels', '通道'), v: r.chs.map(k => CHN[k].name).join(L(', ', '、')) },
     { k: L('Submitted', '送出時間'), v: r.when },
     { k: L('Sends', '傳送時間'), v: r.sends },
     { k: (WS_ADD ? L('Recipients', '收件人') : L('Audience', '收件人')), v: fmtN(r.total) },
   ]
   const text = both ? L('Your supervisor reviews it first, then the SMS reviewer. We’ll notify you at each step.', '先由主管審核，再由 SMS 審核人員審核，每一步都會通知你。')
-    : ap.icsd ? L('The SMS reviewer will review it. We’ll notify you when it’s approved.', 'SMS 審核人員審核後會通知你。')
+    : ap.itsd ? L('The SMS reviewer will review it. We’ll notify you when it’s approved.', 'SMS 審核人員審核後會通知你。')
     : L('Your supervisor will review it. We’ll notify you when it’s approved.', '主管審核後會通知你。')
   return (
     <div className="mx-auto flex w-full max-w-[640px] flex-col items-center gap-[var(--layout-space-loose)] p-[var(--layout-space-loose)] pt-12 text-center">

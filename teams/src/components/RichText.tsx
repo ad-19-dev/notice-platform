@@ -14,9 +14,9 @@ export function MailHtml({ html, className }: { html: string; className?: string
   return <div className={cn('mail-html rounded-md border border-divider bg-surface p-3 text-body', className)} dangerouslySetInnerHTML={{ __html: cleanHtml(html) || '<p class="text-fg-muted">' + L('No email text.', '沒有內文。') + '</p>' }} />
 }
 
-// rich (tNotice, 2026-11-24): also pictures and tables, styled by richtext.css (no headings or quotes for now: a
+// rich (Notices, 2026-11-24): also pictures and tables, styled by richtext.css (no headings or quotes for now: a
 // heading is a bold line of its own)
-// mini (tWorkspace modal, 2026-12-04): only a link, a bulleted list and a numbered list, in a shorter box
+// mini (Workspace modal, 2026-12-04): only a link, a bulleted list and a numbered list, in a shorter box
 export function RichText({ id, seedKey, html, onInput, error, placeholder, label, readOnly, rich, mini }: {
   id: string; seedKey: string | number; html: string; onInput: (html: string, text: string) => void
   error?: boolean; placeholder?: string; label: string; readOnly?: boolean; rich?: boolean; mini?: boolean

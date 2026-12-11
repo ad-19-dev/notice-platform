@@ -1,6 +1,6 @@
-/* tNotice rich text (2026-11-24): what MNP's tNotice editor can write, on top of .mail-html (paragraphs, lists, links,
-   bold). Underline, italics, tables and pictures (no headings or quotes: a section title is a bold line of its own); DS tokens only. Shared by the tNotice inbox and MNP's
-   tNotice editor, preview and Message details. */
+/* Notices rich text (2026-11-24): what Message Center's Notices editor can write, on top of .mail-html (paragraphs, lists, links,
+   bold). Underline, italics, tables and pictures (no headings or quotes: a section title is a bold line of its own); DS tokens only. Shared by the Notices inbox and Message Center's
+   Notices editor, preview and Message details. */
 .tn-rich > :first-child { margin-top: 0; }
 .tn-rich i, .tn-rich em { font-style: italic; }
 .tn-rich u { text-decoration: underline; text-underline-offset: 2px; }

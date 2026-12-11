@@ -35,13 +35,13 @@ const SmartphoneMail = React.forwardRef<SVGSVGElement, React.SVGProps<SVGSVGElem
   )
 }) as unknown as LucideIcon
 const CH_ICON: Record<Channel, LucideIcon> = { push: Smartphone, desktop: WS_REPLACE ? Megaphone : Monitor, email: Mail, sms: SmartphoneMail, workspace: Megaphone }
-// the channel's name (2026-12-02: back to tWorkspace announcement; tNotice is the receiving page's name)
-const WS_NAME: [string, string, string, string, string, string] = ['tWorkspace announcement', 'tWorkspace 公告', 'tWorkspace', 'tWorkspace', 'Post a notice on tWorkspace.', '在 tWorkspace 發布公告。']
+// the channel's name (2026-12-02: back to Workspace announcement; Notices is the receiving page's name)
+const WS_NAME: [string, string, string, string, string, string] = ['Workspace announcement', 'Workspace 公告', 'Workspace', 'Workspace', 'Post a notice on Workspace.', '在 Workspace 發布公告。']
 export function chn(k: Channel) {
   const names: Record<Channel, [string, string, string, string, string, string]> = {
     // 2026-11-23: renamed Mobile notifications / Desktop notifications; the app on the phones is still called "Device Notifications"
     push: ['Mobile notifications', 'Mobile notifications', 'Mobile', 'Mobile', 'Push to the "Device Notifications" App on company iPhones, with optional SMS fallback.', '推播到公務 iPhone 上的「Device Notifications」App，可加 SMS 備援。'],
-    // tNotice channel study (lib/variant.ts): ?ch=replace puts it in Desktop notifications' place, ?ch=add adds it
+    // Notices channel study (lib/variant.ts): ?ch=replace puts it in Desktop notifications' place, ?ch=add adds it
     desktop: WS_REPLACE ? WS_NAME : ['Desktop notifications', '桌面通知', 'Desktop', '桌面', 'Push to the company Windows PCs.', '推播到公司的 Windows 電腦。'],
     workspace: WS_NAME,
     email: ['Email', 'Email', 'Email', 'Email', 'Company mailbox, with formatting and files.', '寄到公司信箱，可加格式和附件。'],
@@ -169,7 +169,7 @@ export const listKindName = (k: ListKind) => ({
   phone: L('Phone numbers', '電話號碼'), mvpn: L('MVPN', 'MVPN'), org: L('Org IDs', '組織 ID'),
 })[k]
 export const listKindExample = (k: ListKind) => ({
-  nt: 'gywu, cmchen', emp: '120588, 112306', name: L('陳怡君, Kevin Lin', '陳怡君, Kevin Lin'), email: 'gywu@tsmc.com, partner@example.com',
+  nt: 'gywu, cmchen', emp: '120588, 112306', name: L('陳怡君, Kevin Lin', '陳怡君, Kevin Lin'), email: 'gywu@company.com, partner@example.com',
   phone: '0918-226-588, 0921660734', mvpn: '61588, 60217', org: 'PUX, FMFG',
 })[k]
 export function ListKindField({ id, value, onChange, error }: { id: string; value: ListKind | null; onChange: (k: ListKind) => void; error?: string }) {
@@ -347,7 +347,7 @@ export function FormatBlock({ title, desc, icon: I, uses, children }: { title: s
   )
 }
 
-// ---------- tWorkspace announcement priority and placements (study, 2026-12-04) ----------
+// ---------- Workspace announcement priority and placements (study, 2026-12-04) ----------
 // General is neutral, Important amber, Urgent red: on the priority picker, the tags in previews and details, the
 // banner's colour and the placement thumbnails
 export const PRIO_META: Record<'general' | 'important' | 'urgent', { en: string; zh: string; tag: 'neutral' | 'amber' | 'red'; fill: string }> = {
@@ -359,14 +359,14 @@ export function PrioTag({ p, className }: { p: 'general' | 'important' | 'urgent
   const x = PRIO_META[p]
   return <Tag size="sm" color={x.tag} solid={p !== 'general'} className={cn('shrink-0', className)}>{L(x.en, x.zh)}</Tag>
 }
-// a small tWorkspace window showing where the announcement also appears, in the priority's colour:
+// a small Workspace window showing where the announcement also appears, in the priority's colour:
 // app: a notice inside an app (left nav, the app's area); banner: a strip across the top of the whole window;
 // modal: a dialog over the dimmed window
 export function PlaceThumb({ kind, p }: { kind: 'app' | 'banner' | 'modal'; p: 'general' | 'important' | 'urgent' }) {
   const fill = PRIO_META[p].fill
   return (
     <span aria-hidden className="relative block h-[52px] w-[80px] shrink-0 overflow-hidden rounded-md border border-border bg-surface">
-      {/* tWorkspace's own header */}
+      {/* Workspace's own header */}
       <span className="absolute inset-x-0 top-0 h-[7px] bg-[var(--color-neutral-3)]" />
       {kind === 'banner' ? <span className={cn('absolute inset-x-0 top-[7px] h-[6px]', fill)} /> : null}
       {/* the left nav and the page */}

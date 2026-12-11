@@ -224,7 +224,7 @@ export default function ImportLive() {
     <>
       <div className="spec-top">
         <div className="spec-wrap flex flex-col gap-1 pt-4 pb-3">
-          <span className="spec-eyebrow">MNP · New message · 批次匯入 · 提案</span>
+          <span className="spec-eyebrow">Message Center · New message · 批次匯入 · 提案</span>
           <h1 className="spec-h1">批次匯入提案</h1>
           <span className="text-caption text-fg-secondary">2026/11/12 · PM：不要再進下一層比對頁，貼上後就地看到哪些成功、哪些失敗與原因，失敗的就地修正。三個方案都可以直接操作（貼上、修改、移除、切換資料類型）；不影響原型。</span>
         </div>

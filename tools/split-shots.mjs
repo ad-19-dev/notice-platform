@@ -8,6 +8,8 @@ const OUT = process.argv[2];
 mkdirSync(OUT, { recursive: true });
 const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
 const ctx = await b.newContext({ viewport: { width: 1680, height: 940 }, deviceScaleFactor: 2 });
+// the sample data is from November 2026: pin the clock so date filters (Last 2 weeks) still find it
+await ctx.clock.setFixedTime(new Date('2026-11-24T10:00:00+08:00'));
 const p = await ctx.newPage(); p.setDefaultTimeout(8000);
 const errs = []; p.on('pageerror', e => errs.push(e.message));
 const marks = {}, wait = ms => p.waitForTimeout(ms);

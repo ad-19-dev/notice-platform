@@ -20,7 +20,7 @@ import './DetailModal.css'
 import { WS_REPLACE } from '../../lib/variant'
 import { Ban, Building2, Copy, ExternalLink, Hash, Mail, Phone, Send, Trash2, Upload, Users, X } from 'lucide-react'
 import {
-  ICSD, LIM, WS_ALL_APPS, WS_APPS, ME, ORGS, PEOPLE, PMAP, noPhoneCell, smsMax, cleanHtml, flatten, fmtDT, fmtN, fromIso, isExtMvpn, isExtPhone, textToHtml,
+  ITSD, LIM, WS_ALL_APPS, WS_APPS, ME, ORGS, PEOPLE, PMAP, noPhoneCell, smsMax, cleanHtml, flatten, fmtDT, fmtN, fromIso, isExtMvpn, isExtPhone, textToHtml,
   type Channel, type Row, type Status, type Tag as RTag,
 } from '../../lib/data'
 import { SENDER_ERR, SENDER_RE, SMS_ERR } from '../../lib/compose'
@@ -58,11 +58,11 @@ export function DetailModal({ m }: { m: SendCtl }) {
   )
 }
 
-// tNotice study: its own channel in ?ch=add, Desktop notifications' slot in ?ch=replace
+// Notices study: its own channel in ?ch=add, Desktop notifications' slot in ?ch=replace
 const isWs = (k: Channel) => k === 'workspace' || (k === 'desktop' && WS_REPLACE)
 
 // ---------- the form behind the dialog: content fields, audience and send time ----------
-// wTitle / wHtml / wText: tNotice's title and formatted content (study, 2026-11-24)
+// wTitle / wHtml / wText: Notices's title and formatted content (study, 2026-11-24)
 type Vals = { waApps: string[]; waText: string; wbText: string; wmTitle: string; wmHtml: string; wmText: string; wTitle: string; wHtml: string; wText: string; sender: string; pTitle: string; content: string; dTitle: string; sms: string; subject: string; html: string; bodyText: string; at: string }
 const isoOf = (dt: string) => dt.replace(/\//g, '-').replace(' ', 'T')
 const curTime = (r: Row, k: Channel) => (r.chSched && r.chSched[k === 'sms' ? 'push' : k]) || r.sched || r.created
@@ -112,10 +112,10 @@ function DetailModalBody({ m, x, close, onDirty, resend }: { m: SendCtl; x: Rec;
   // only this channel's own fields count as changes
   const own = (o: Vals) => ws ? [o.wTitle, o.wHtml, o.waApps.join('|'), o.waText, o.wbText, o.wmTitle, o.wmHtml] : k === 'email' ? [o.subject, o.html] : k === 'desktop' ? [o.sender, o.dTitle, o.content] : k === 'sms' ? [o.sender, o.pTitle, o.content, o.sms] : [o.sender, o.pTitle, o.content]
   const phChanged = k === 'sms' && phOf(ph, tags) !== phOf(initPh, tags)
-  // Scheduled Mobile notifications (SMS) approved by ICSD (2026-11-19, with PM): changing who gets it (the audience
+  // Scheduled Mobile notifications (SMS) approved by ITSD (2026-11-19, with PM): changing who gets it (the audience
   // or the phones) no longer matches what was approved, so saving sends it back for approval. Text and time don't.
   const audChanged = tagKeys(tags) !== tagKeys(init.tags) || phChanged
-  const reapprove = ICSD && st === 'scheduled' && k === 'sms' && !r.bypass && audChanged
+  const reapprove = ITSD && st === 'scheduled' && k === 'sms' && !r.bypass && audChanged
   const dirty = JSON.stringify(own(v)) !== JSON.stringify(own(init.v)) || tagKeys(tags) !== tagKeys(init.tags) || timeChanged || phChanged
   React.useEffect(() => { onDirty(dirty) }, [dirty])
 
@@ -177,7 +177,7 @@ function DetailModalBody({ m, x, close, onDirty, resend }: { m: SendCtl; x: Rec;
     if (Object.keys(e).length) { setTried(true); return }
     if (edit) patchRow(r.id, patchOf())
     if (reapprove) {
-      m.setCh(r.id, k, 'pending', atD ? fmtDT(atD) : undefined); patchRow(r.id, { review: { by: 'icsd' } })
+      m.setCh(r.id, k, 'pending', atD ? fmtDT(atD) : undefined); patchRow(r.id, { review: { by: 'itsd' } })
       setTried(false); onDirty(false); close()
       flash(L('Sent for approval', '已送出審核'), 'ok'); return
     }
@@ -223,7 +223,7 @@ function DetailModalBody({ m, x, close, onDirty, resend }: { m: SendCtl; x: Rec;
   const mode = edit ? 'edit' as const : 'readonly' as const
   const cnt = (n: number, lim: number) => (edit ? n + ' / ' + lim : undefined)
   return (
-    <DialogContent maxWidth={1120} height="fill" className="mnp-dm">
+    <DialogContent maxWidth={1120} height="fill" className="mc-dm">
       <DialogHeader>
         <div className="flex min-w-0 items-center gap-2">
           <Tag size="sm" color="neutral" className="shrink-0 tabular-nums">{msgId(r)}</Tag>
@@ -255,7 +255,7 @@ function DetailModalBody({ m, x, close, onDirty, resend }: { m: SendCtl; x: Rec;
                 </FormField>
               </> : null}
             </> : null}
-            {/* tNotice (study): its title and formatted content, like Email's subject and body; no sender */}
+            {/* Notices (study): its title and formatted content, like Email's subject and body; no sender */}
             {ws ? <>
               <FormField id="dm-wtitle" label={L('Title', '標題')} required={edit} count={cnt(v.wTitle.length, LIM.wTitle)} over={v.wTitle.length > LIM.wTitle} error={show('wTitle')}>
                 <Input id="dm-wtitle" mode={mode} value={v.wTitle} error={!!show('wTitle')} onChange={ev => set({ wTitle: ev.target.value })} />
@@ -326,7 +326,7 @@ function DetailModalBody({ m, x, close, onDirty, resend }: { m: SendCtl; x: Rec;
               phones={k === 'sms' ? { co: ph.co, pp: ph.pp, set: edit ? (which, keys, val) => setPh(o => ({ ...o, [which]: { ...o[which], ...Object.fromEntries(keys.map(kk => [kk, val])) } })) : undefined } : undefined} />
             {show('aud') ? <ErrText>{show('aud')}</ErrText> : null}
             {/* approved SMS: say before the change that the audience goes back for approval */}
-            {ICSD && st === 'scheduled' && k === 'sms' && !r.bypass ? <span className="text-caption text-fg-secondary">{(WS_ADD ? L('Changing the recipients or phones sends this message for SMS approval again.', '更改收件人或手機，這則訊息需要重新送 SMS 審核。') : L('Changing the audience or phones sends this message for SMS approval again.', '更改收件人或手機，這則訊息需要重新送 SMS 審核。'))}</span> : null}
+            {ITSD && st === 'scheduled' && k === 'sms' && !r.bypass ? <span className="text-caption text-fg-secondary">{(WS_ADD ? L('Changing the recipients or phones sends this message for SMS approval again.', '更改收件人或手機，這則訊息需要重新送 SMS 審核。') : L('Changing the audience or phones sends this message for SMS approval again.', '更改收件人或手機，這則訊息需要重新送 SMS 審核。'))}</span> : null}
           </section>
         </div>
 
@@ -386,7 +386,7 @@ function PartHead({ title }: { title: string }) {
 // audN: the audience count as being edited; time: the send time field, where it can be changed
 function Facts({ m, x, audN, time }: { m: SendCtl; x: Rec; audN: number | null; time: React.ReactNode }) {
   const r = x.r, k = x.k, st = x.st, I = CHN[k].icon
-  const urgent = ICSD && !!r.bypass, approval = (ICSD && k === 'sms') || !!r.review || urgent
+  const urgent = ITSD && !!r.bypass, approval = (ITSD && k === 'sms') || !!r.review || urgent
   const fails = failsOf(x), sender = recSender(r, k), tpl = m.tplName(r.tpl)
   const creator = PMAP[r.creator] || PEOPLE[0]
   return (

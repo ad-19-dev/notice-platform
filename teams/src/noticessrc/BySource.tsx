@@ -1,14 +1,14 @@
-// tNotice, grouped by source (design proposal, 2026-12-03; second pass the same day, following the proposal's mock-up).
-// A separate prototype; tNotice itself (src/tnotice/) is unchanged.
+// Notices, grouped by source (design proposal, 2026-12-03; second pass the same day, following the proposal's mock-up).
+// A separate prototype; Notices itself (src/notices/) is unchanged.
 //   left:  All / Unread tabs (Unread with a count), search with Mark all as read beside it, a Pinned area (ESH Emergency)
-//          and the other sources under Notices. Each source: name, APP tag for app integrations (tKMS, tTask, eHR),
+//          and the other sources under Notices. Each source: name, APP tag for app integrations (Wiki, Tasks, eHR),
 //          the latest notice's time, its title, then "n notices" and the unread count.
 //   right: the source's name with who runs it and how many notices / unread, Mark all as read at the top right; urgent
 //          notices pinned on top (red card, solid Urgent tag), then the rest grouped by date, each a card with title,
 //          time, an AI summary line (sparkles icon) and, while unread, a blue edge and dot. A card opens in place to show
 //          the full content and is then read. Open (2026-12-10): the AI summary in full, marked as AI-made, with
-//          Regenerate and Report; the content, where tKMS documents are small tags that open in tKMS; then the contact
-//          person and, for notices with a date, Add to tCalendar (a small dialog: the event comes from the notice, only
+//          Regenerate and Report; the content, where Wiki documents are small tags that open in Wiki; then the contact
+//          person and, for notices with a date, Add to Calendar (a small dialog: the event comes from the notice, only
 //          the reminders are picked).
 // Under 768px one panel at a time.
 import * as React from 'react'
@@ -59,7 +59,7 @@ function IconBtn({ icon, label, onClick, disabled, tertiary }: { icon: LucideIco
 
 export default function BySource() {
   const [list, setList] = React.useState<Notice[]>(NOTICES)
-  // notices whose event was added to tCalendar, with the reminders picked
+  // notices whose event was added to Calendar, with the reminders picked
   const [added, setAdded] = React.useState<Record<string, string[]>>({})
   const [show, setShow] = React.useState<Show>('all')
   const [srcId, setSrcId] = React.useState<string | null>('tm3')
@@ -240,7 +240,7 @@ function SourceNotices({ s, notes, onRead, onReadAll, lead, narrow, added, onAdd
 // a notice as a card: urgent ones red with a solid Urgent tag and a pin; unread ones with a blue dot (no coloured
 // left edge: the DS doesn't use one, 2026-12-03). Closed: title, time and the AI summary on one line (sparkles).
 // Open: the contact person under the title, the AI summary in full with its note and actions, the content, then
-// Add to tCalendar.
+// Add to Calendar.
 function NoticeCard({ n, s, open, onToggle, added, onAdd }: { n: Notice; s: Source; open: boolean; onToggle: () => void; added?: string[]; onAdd: (remind: string[]) => void }) {
   // the summary shown: the first wording, or the other one after Regenerate (they take turns)
   const sums = n.alt ? [n.sum, n.alt] : [n.sum]
@@ -299,29 +299,29 @@ function NoticeCard({ n, s, open, onToggle, added, onAdd }: { n: Notice; s: Sour
           {n.cal ? (
             <div className="border-t border-divider px-4 py-3">
               {added
-                ? <Button variant="tertiary" size="sm" startIcon={CalendarCheck} disabled>Added to tCalendar</Button>
-                : <Button variant="secondary" size="sm" startIcon={CalendarPlus} onClick={() => setCal(true)}>Add to tCalendar</Button>}
+                ? <Button variant="tertiary" size="sm" startIcon={CalendarCheck} disabled>Added to Calendar</Button>
+                : <Button variant="secondary" size="sm" startIcon={CalendarPlus} onClick={() => setCal(true)}>Add to Calendar</Button>}
             </div>
           ) : null}
         </div>
       ) : null}
       <ReportDialog open={report} onClose={() => setReport(false)} />
-      {n.cal ? <CalDialog open={cal} onClose={() => setCal(false)} cal={n.cal} n={n} s={s} onAdd={r => { onAdd(r); setCal(false); say(r[0] === 'none' ? 'Added to tCalendar' : 'Added to tCalendar · ' + remindLabel(n.cal!, r[0])) }} /> : null}
+      {n.cal ? <CalDialog open={cal} onClose={() => setCal(false)} cal={n.cal} n={n} s={s} onAdd={r => { onAdd(r); setCal(false); say(r[0] === 'none' ? 'Added to Calendar' : 'Added to Calendar · ' + remindLabel(n.cal!, r[0])) }} /> : null}
     </div>
   )
 }
 
-// a tKMS tag in the content opens the document in tKMS, in a new tab; this prototype has no tKMS, so the tab shows a
+// a Wiki tag in the content opens the document in Wiki, in a new tab; this prototype has no Wiki, so the tab shows a
 // stand-in page with the document's name (or, where new tabs are blocked, a toast says where it would go)
 function openKms(e: React.MouseEvent) {
   const a = (e.target as HTMLElement).closest('a.kms-tag') as HTMLAnchorElement | null
   if (!a) return
   e.preventDefault()
-  const title = a.textContent || 'tKMS document'
+  const title = a.textContent || 'Wiki document'
   const w = window.open('', '_blank')
-  if (!w) { toast({ title: 'Opens “' + title + '” in tKMS' }); return }
-  w.document.title = title + ' · tKMS'
-  w.document.body.innerHTML = '<div style="font:14px/1.6 Inter,system-ui,sans-serif;max-width:720px;margin:64px auto;padding:0 24px;color:#1f2a37"><div style="color:#6b7280;font-size:12px">tKMS · Knowledge base</div><h1 style="font-size:24px;margin:4px 0 12px">' + title.replace(/</g, '&lt;') + '</h1><p style="color:#6b7280">Prototype stand-in for the tKMS document at ' + a.href.replace(/</g, '&lt;') + '.</p></div>'
+  if (!w) { toast({ title: 'Opens “' + title + '” in Wiki' }); return }
+  w.document.title = title + ' · Wiki'
+  w.document.body.innerHTML = '<div style="font:14px/1.6 Inter,system-ui,sans-serif;max-width:720px;margin:64px auto;padding:0 24px;color:#1f2a37"><div style="color:#6b7280;font-size:12px">Wiki · Knowledge base</div><h1 style="font-size:24px;margin:4px 0 12px">' + title.replace(/</g, '&lt;') + '</h1><p style="color:#6b7280">Prototype stand-in for the Wiki document at ' + a.href.replace(/</g, '&lt;') + '.</p></div>'
 }
 
 function Shell({ open, onClose, title, sub, children, foot }: { open: boolean; onClose: () => void; title: string; sub?: string; children: React.ReactNode; foot: React.ReactNode }) {
@@ -372,15 +372,15 @@ const remindLabel = (cal: Cal, r: string) => (remindOpts(cal).find(o => o[0] ===
 // no weekday: the sample notices' texts name weekdays that don't match the 2026 calendar
 const longDate = (d: string) => { const x = dateOf(d); return MON[x.getMonth()] + ' ' + x.getDate() + ', ' + x.getFullYear() }
 
-// Add to tCalendar: the event is made from the notice (title, date and time, place, a link back to the notice);
+// Add to Calendar: the event is made from the notice (title, date and time, place, a link back to the notice);
 // the reader only picks the reminder
 function CalDialog({ open, onClose, cal, n, s, onAdd }: { open: boolean; onClose: () => void; cal: Cal; n: Notice; s: Source; onAdd: (remind: string[]) => void }) {
   const [r, setR] = React.useState(cal.remind)
   React.useEffect(() => { if (open) setR(cal.remind) }, [open, cal.remind])
   return (
-    <Shell open={open} onClose={onClose} title="Add to tCalendar" sub="The event comes from this notice. Choose when to be reminded."
-      foot={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button variant="primary" startIcon={CalendarPlus} onClick={() => onAdd([r])}>Add to tCalendar</Button></>}>
-      {/* the event, as it will be in tCalendar */}
+    <Shell open={open} onClose={onClose} title="Add to Calendar" sub="The event comes from this notice. Choose when to be reminded."
+      foot={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button variant="primary" startIcon={CalendarPlus} onClick={() => onAdd([r])}>Add to Calendar</Button></>}>
+      {/* the event, as it will be in Calendar */}
       <div className="flex flex-col gap-1.5 rounded-md border border-divider px-3 py-2.5">
         <span className="text-body font-semibold">{cal.title}</span>
         <span className="flex items-center gap-1.5 text-body text-fg-secondary"><Clock className="size-4 shrink-0" aria-hidden />{longDate(cal.date)} · {cal.start}{cal.end ? '–' + cal.end : ''}</span>

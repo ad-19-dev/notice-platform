@@ -22,7 +22,7 @@ import { PageHeader, SpaceIntro, SpaceSettings, useNavHome } from '../../compone
 import { RichText } from '../../components/RichText'
 import { WS_ADD, WS_REPLACE } from '../../lib/variant'
 import { AppWindow, LayoutPanelTop, PanelTop } from 'lucide-react'
-// tWorkspace announcement study: its card in the template editor (?ch=add: its own channel; ?ch=replace: Desktop's slot)
+// Workspace announcement study: its card in the template editor (?ch=add: its own channel; ?ch=replace: Desktop's slot)
 const SHOW_WS = WS_ADD || WS_REPLACE, WS_KEY = WS_ADD ? 'workspace' as const : 'desktop' as const
 import { L, P } from '../../lib/i18n'
 
@@ -30,7 +30,7 @@ interface TEd {
   id: string | null; isNew: boolean; role: 'Owner' | 'Viewer'; name: string; sender: string; title: string; content: string; sms: string
   dSender: string; dTitle: string; dContent: string
   subject: string; html: string; bodyText: string; htmlKey: number
-  // tWorkspace announcement (study): title and formatted content
+  // Workspace announcement (study): title and formatted content
   wTitle: string; wHtml: string; wText: string
   // its top banner and modal text (2026-12-04), optional
   waApps: string[]; waText: string; wbText: string; wmTitle: string; wmHtml: string; wmText: string
@@ -99,7 +99,7 @@ function makeCtl(get: () => TS, set: (p: Partial<TS> | ((s: TS) => Partial<TS>))
       pair(ed.title, ed.content, 'title', 'content', LIM.title, LIM.push)
       pair(ed.dTitle, ed.dContent, 'dtitle', 'dcontent', LIM.dTitle, LIM.desktop)
       if (ed.sms.length > smsMax(ed.sms)) e.sms = tooLong(smsMax(ed.sms))
-      // tWorkspace announcement (study): a title and content, or neither
+      // Workspace announcement (study): a title and content, or neither
       const hasWs = SHOW_WS && !!(ed.wTitle.trim() || ed.wText.trim())
       if (hasWs) {
         if (!ed.wTitle.trim()) e.wtitle = L('Add a title, or clear the content.', '請輸入標題，或清空內容。')
@@ -199,7 +199,7 @@ function TplEditor({ m }: { m: TCtl }) {
         <Section title={L('Content', '內容')} sub={L('Fill in the channels you need. Only the text is saved.', '填寫需要的通道就好，模板只存文字。')}>
           <div className="flex flex-col gap-[calc(var(--layout-space-loose)*2)]">
             {ed.tried && e.formats ? <Banner tone="error">{e.formats}</Banner> : null}
-            {/* tWorkspace announcement first, as in New message step 2 (study, 2026-12-03) */}
+            {/* Workspace announcement first, as in New message step 2 (study, 2026-12-03) */}
             {SHOW_WS ? (
               <FormatBlock title={CHN[WS_KEY].name} icon={CHN[WS_KEY].icon}>
                 <FormField id="t-wtitle" label={L('Title', '標題')} count={ed.wTitle.length + ' / ' + LIM.wTitle} over={ed.wTitle.length > LIM.wTitle} error={show('wtitle')}>

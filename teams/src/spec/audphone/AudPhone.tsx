@@ -74,7 +74,7 @@ function options(kind: Kind, q: string): { opts: Opt[]; err: string } {
 
 const KINDS: { v: Kind; label: string; ph: string }[] = [
   { v: 'phone', label: 'Phone', ph: 'e.g. 0918-226-588' },
-  { v: 'email', label: 'Email', ph: 'e.g. gywu@tsmc.com' },
+  { v: 'email', label: 'Email', ph: 'e.g. gywu@company.com' },
   { v: 'mvpn', label: 'MVPN', ph: 'e.g. 8861119' },
 ]
 
@@ -173,7 +173,7 @@ export default function AudPhone() {
     <div className="tw">
       <div className="spec-top">
         <div className="spec-wrap flex flex-col gap-1 pt-4 pb-3">
-          <span className="spec-eyebrow">MNP · New message · Audience</span>
+          <span className="spec-eyebrow">Message Center · New message · Audience</span>
           <h1 className="spec-h1">用電話、Email、MVPN 加收件人</h1>
           <span className="tw-sub">2026/11/20 · 範例，用原型的範例資料；不影響原型</span>
         </div>
@@ -199,7 +199,7 @@ export default function AudPhone() {
             ['多人共用（值班機）', ex('phone', '0919-000-119'), '第一項是號碼本身（Shared by 3），下面是三個人', '預設：一列號碼本身，標 Shared phone，點 3 people 看是誰', '只寄一封到這支'],
             ['共用號碼，只要某一人', ex('phone', '0919-000-119'), '用 ↓ 選其中一人', '那個人；Added with 0919-000-119（shared）', 'SMS 寄到這支'],
             ['外部號碼', ex('phone', '0987-654-321'), '號碼本身（Outside number）', '一列號碼，標 Phone', 'SMS 寄到這支'],
-            ['公司 Email', ex('email', 'gywu@tsmc.com'), 'Grace Wu（Company email）', 'Grace Wu；Added with gywu@tsmc.com', '和選人相同'],
+            ['公司 Email', ex('email', 'gywu@company.com'), 'Grace Wu（Company email）', 'Grace Wu；Added with gywu@company.com', '和選人相同'],
             ['外部 Email', ex('email', 'partner@vendor.com'), 'Email 本身（Outside email）', '一列 Email，標 Email', 'Email 寄到這個信箱'],
             ['共用 MVPN', ex('mvpn', '8861119'), '同共用號碼', '同共用號碼', '同共用號碼'],
           ]} />

@@ -13,7 +13,7 @@ import {
 import { createColumnHelper, type SortingState } from '@tanstack/react-table'
 import { CalendarClock, ChevronDown, ChevronRight, CornerDownRight, CircleAlert, Copy, ExternalLink, Info, MoreVertical, Pencil, Plus, RotateCw, Search, Send, Ban } from 'lucide-react'
 import {
-  CH_ORDER, ICSD, MODAL, PEOPLE, flatten, PMAP, STATUS_ORDER, audToTags, chFailList, fmtN, htmlToText, isExtPhone, reqIdFor, rowChs,
+  CH_ORDER, ITSD, MODAL, PEOPLE, flatten, PMAP, STATUS_ORDER, audToTags, chFailList, fmtN, htmlToText, isExtPhone, reqIdFor, rowChs,
   type Channel, type Row, type Status, type Tag as RTag,
 } from '../../lib/data'
 import { WS_ADD, WS_REPLACE } from '../../lib/variant'
@@ -38,7 +38,7 @@ export interface Part { ok: number; of: number; unk?: boolean; st: Status }
 export interface Rec extends Part { id: string; r: Row; k: Channel; fb?: Part; pst: Status }
 const recId = (r: Row, k: Channel) => r.id + '~' + k
 // the channels as records, in order: Mobile notifications (with or without SMS), Desktop notifications, Email
-// tNotice first in the study (?ch=add: its own record; ?ch=replace: the 'desktop' record)
+// Notices first in the study (?ch=add: its own record; ?ch=replace: the 'desktop' record)
 export const REC_ORDER: Channel[] = WS_ADD ? ['workspace', 'push', 'sms', 'desktop', 'email'] : WS_REPLACE ? ['desktop', 'push', 'sms', 'email'] : ['push', 'sms', 'desktop', 'email']
 export const recKinds = (r: Row): Channel[] => REC_ORDER.filter(k => (k === 'push' ? r.channels.indexOf('push') >= 0 && !r.sms : k === 'sms' ? !!r.sms : r.channels.indexOf(k) >= 0))
 export function recordsOf(m: SendCtl, rows: Row[]): Rec[] {
@@ -88,7 +88,7 @@ export function recText(r: Row, k: Channel) {
   return dedupe(r.title, r.content)
 }
 // only Mobile notifications and Desktop notifications carry a sender name
-// tNotice (study): recipients see the project as the sender
+// Notices (study): recipients see the project as the sender
 export const recSender = (r: Row, k: Channel) => (k === 'workspace' || (k === 'desktop' && WS_REPLACE) ? spaceName(r.team || '') : k === 'push' || k === 'sms' ? r.sender : k === 'desktop' && !WS_REPLACE ? (r.desk ? r.desk.sender : r.sender) : '')
 
 // the channel as an icon only; its name is in the tooltip and the accessible label. Mobile notifications (SMS) has
@@ -262,7 +262,7 @@ export function SplitList({ m, intro, group = 'none' }: { m: SendCtl; intro?: Re
     // order: Sender, Channel, Title / Content, Status, Reach / Audience, Template, Created, Scheduled, Creator
     col.accessor(x => recSender(x.r, x.k), { id: 'sender', header: L('Sender', '寄件人'), meta: { width: 140, maxWidth: 140 }, cell: i => {
       const g = i.row.original
-      return <><Mk g={g} />{group === 'bracket' && g.pos !== 'solo' ? <span className={'mnp-bracket is-' + g.pos} aria-hidden /> : null}
+      return <><Mk g={g} />{group === 'bracket' && g.pos !== 'solo' ? <span className={'mc-bracket is-' + g.pos} aria-hidden /> : null}
         {g.hdr ? null : i.getValue() ? <Trunc text={i.getValue()} className="font-medium" /> : <span className="text-fg-muted">—</span>}</>
     } }),
     // icons only: room for two icons (the message row of the grouped options adds a chevron)
@@ -346,7 +346,7 @@ export function SplitList({ m, intro, group = 'none' }: { m: SendCtl; intro?: Re
         </div>
       </div>
       {loading ? <ListLoading /> : (
-        <div className={'mnp-center flex min-h-0 flex-1 flex-col mnp-g-' + group}>
+        <div className={'mc-center flex min-h-0 flex-1 flex-col mc-g-' + group}>
           <DataTable tableOptions={{ ...NO_HIDE, manualSorting: true, onSortingChange: (u: any) => setSorting(old => (typeof u === 'function' ? u(old) : u)) }}
             columns={columns as any}
             data={pageRows}
@@ -408,7 +408,7 @@ function Item({ value, title, part, children }: { value: string; title: string; 
 
 function SplitDetail({ m, x }: { m: SendCtl; x: Rec }) {
   const app = useApp(), r = x.r, k = x.k, I = CHN[k].icon
-  const tags = tagsFor(r, k), urgent = ICSD && !!r.bypass, approval = (ICSD && k === 'sms') || !!r.review || urgent
+  const tags = tagsFor(r, k), urgent = ITSD && !!r.bypass, approval = (ITSD && k === 'sms') || !!r.review || urgent
   return (
     <div className="flex min-h-full flex-col">
       <div className="flex flex-1 flex-col gap-[var(--layout-space-loose)] px-[var(--layout-space-loose)] pt-[var(--layout-space-tight)] pb-[var(--layout-space-loose)]">

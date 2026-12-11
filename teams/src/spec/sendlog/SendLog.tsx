@@ -120,7 +120,7 @@ export default function SendLog() {
     <>
       <div className="spec-top">
         <div className="spec-wrap flex flex-col gap-1 pt-4 pb-3">
-          <span className="spec-eyebrow">MNP · 訊息詳情 · 提案</span>
+          <span className="spec-eyebrow">Message Center · 訊息詳情 · 提案</span>
           <h1 className="spec-h1">發送明細提案</h1>
           <span className="text-caption text-fg-secondary">2026/11/11 · 使用者想在訊息詳情看每個人的發送情形。三個放置方式都可以直接操作（搜尋、Status 篩選、切換分頁或開啟對話框），範例是一則 Device Notifications (SMS)；不影響原型。</span>
         </div>

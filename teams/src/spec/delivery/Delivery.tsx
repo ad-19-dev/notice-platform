@@ -10,9 +10,9 @@ import type { Channel } from '../../lib/data'
 type Ch = { push: boolean; desktop: boolean; email: boolean }
 type Mode = 'pns' | 'sms'
 const PNS_DESC = 'Send a push notification via PNS only. No SMS if the device is unreachable.'
-const SMS_DESC = 'PNS is prioritized, with SMS as a backup if the device is unreachable via PNS. (Requires ICSD approval upon submission — takes 3 working days.)'
+const SMS_DESC = 'PNS is prioritized, with SMS as a backup if the device is unreachable via PNS. (Requires ITSD approval upon submission — takes 3 working days.)'
 const pushDesc = <>Push to the app on company phones, with <span className="font-medium">optional SMS fallback</span>.</>
-const SmsLabel = () => <span className="inline-flex items-center gap-2">PNS + SMS fallback<Tag size="sm" color="amber">Need ICSD approval</Tag></span>
+const SmsLabel = () => <span className="inline-flex items-center gap-2">PNS + SMS fallback<Tag size="sm" color="amber">Need ITSD approval</Tag></span>
 
 function useMock() {
   const [ch, setCh] = React.useState<Ch>({ push: true, desktop: false, email: true })
@@ -96,7 +96,7 @@ function OptD() {
       {m.ch.push ? <div className="flex flex-col gap-2 pl-9">
         <span className="text-caption font-medium text-fg-secondary">Delivery method</span>
         <Select aria-label="Delivery method" value={m.mode} onChange={v => m.setMode(v as Mode)} options={[{ value: 'pns', label: 'PNS only' }, { value: 'sms', label: 'PNS + SMS fallback' }]} />
-        {m.mode === 'sms' ? <span className="flex flex-col items-start gap-1"><Tag size="sm" color="amber">Need ICSD approval</Tag><span className="text-caption text-fg-secondary">SMS backup if the device is unreachable. Approval takes 3 working days.</span></span> : <span className="text-caption text-fg-secondary">No SMS if the device is unreachable.</span>}
+        {m.mode === 'sms' ? <span className="flex flex-col items-start gap-1"><Tag size="sm" color="amber">Need ITSD approval</Tag><span className="text-caption text-fg-secondary">SMS backup if the device is unreachable. Approval takes 3 working days.</span></span> : <span className="text-caption text-fg-secondary">No SMS if the device is unreachable.</span>}
         {m.mode === 'sms' ? <Checkbox checked={m.urgent} onCheckedChange={() => m.setUrgent(!m.urgent)} label="It’s urgent" /> : null}
       </div> : null}
     </Card>
@@ -119,7 +119,7 @@ export default function Delivery() {
     <>
       <div className="spec-top">
         <div className="spec-wrap flex flex-col gap-1 pt-4 pb-3">
-          <span className="spec-eyebrow">MNP · New message 步驟 1 · 提案</span>
+          <span className="spec-eyebrow">Message Center · New message 步驟 1 · 提案</span>
           <h1 className="spec-h1">Delivery method 提案</h1>
           <span className="text-caption text-fg-secondary">2026/11/11 · 讓 Delivery method 看得出是 Device Notifications 的設定。每個方案都可以直接點選（勾、取消 Device Notifications，切換兩個選項），不影響原型。</span>
         </div>
@@ -142,7 +142,7 @@ export default function Delivery() {
         </Section>
         <Section eyebrow="Option D" title="D：卡片裡放下拉選單" lead="三張卡片維持並排；Device Notifications 勾選後，卡片裡出現 Delivery method 下拉選單與一行說明。">
           <OptD />
-          <Notes items={[{ title: '優點', body: '選項在卡片裡，歸屬清楚；版面不變。' }, { title: '缺點', body: '卡片只有三分之一寬，長說明要縮短（ICSD 3 個工作天的說明要改寫）；下拉選單要點開才看到另一個選項，兩個選項的差異不容易比較；三張卡片高度不一。' }]} cols />
+          <Notes items={[{ title: '優點', body: '選項在卡片裡，歸屬清楚；版面不變。' }, { title: '缺點', body: '卡片只有三分之一寬，長說明要縮短（ITSD 3 個工作天的說明要改寫）；下拉選單要點開才看到另一個選項，兩個選項的差異不容易比較；三張卡片高度不一。' }]} cols />
         </Section>
         <Section eyebrow="Option E" title="E：從卡片延伸的縮排與連接線" lead="選項縮排，左側一條淡藍色直線，標題 Delivery method for Device Notifications。">
           <OptE />

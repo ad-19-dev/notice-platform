@@ -41,7 +41,7 @@ function SmsBox({ on, setOn, children }: { on: boolean; setOn: (v: boolean) => v
         <span className="flex flex-col"><span className="text-body font-semibold">Device Notifications</span><span className="text-caption text-fg-secondary">Push to the app on company phones.</span></span>
       </div>
       <Checkbox checked={on} onCheckedChange={v => setOn(!!v)}
-        label={<span className="inline-flex items-center gap-2">Device Notifications (SMS)<Tag size="sm" color="amber">Need ICSD Approval</Tag></span>}
+        label={<span className="inline-flex items-center gap-2">Device Notifications (SMS)<Tag size="sm" color="amber">Need ITSD Approval</Tag></span>}
         description="Send an SMS to anyone the push doesn’t reach." />
       {children}
     </div>
@@ -137,7 +137,7 @@ export default function SmsPhone() {
     <>
       <div className="spec-top">
         <div className="spec-wrap flex flex-col gap-1 pt-4 pb-3">
-          <span className="spec-eyebrow">MNP · New message 步驟 1 · 比較方案</span>
+          <span className="spec-eyebrow">Message Center · New message 步驟 1 · 比較方案</span>
           <h1 className="spec-h1">SMS 寄到哪支手機</h1>
           <span className="text-caption text-fg-secondary">2026/11/09 · 勾了 Device Notifications (SMS) 時，寄件人怎麼決定要不要加寄私人手機。兩個方案都可以直接操作；這頁不影響原型。</span>
         </div>

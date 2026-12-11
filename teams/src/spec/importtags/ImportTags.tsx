@@ -564,7 +564,7 @@ export default function ImportTags() {
     <>
       <div className="spec-top">
         <div className="spec-wrap flex flex-col gap-1 pt-4 pb-3">
-          <span className="spec-eyebrow">MNP · Batch import · 標籤的修改與位置</span>
+          <span className="spec-eyebrow">Message Center · Batch import · 標籤的修改與位置</span>
           <h1 className="spec-h1">批次匯入：點標籤怎麼改、改好之後去哪</h1>
           <span className="text-caption text-fg-secondary">2026/11/19（D 為 11/20 加）· 五個版本都可以直接操作（按 Paste a sample list 貼上 26 筆，其中 3 筆找不到；把 a19999 改成 ytchang，再按 Paste more 貼第二批試試），用的是原型的範例資料與比對規則；不影響原型。</span>
         </div>

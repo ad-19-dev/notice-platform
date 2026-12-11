@@ -26,7 +26,7 @@ export default function DsMap() {
     <>
       <div className="spec-top">
         <div className="spec-wrap flex flex-col gap-1 pt-4 pb-3">
-          <span className="spec-eyebrow">MNP · 開發用</span>
+          <span className="spec-eyebrow">Message Center · 開發用</span>
           <h1 className="spec-h1">DS 元件對照表</h1>
           <span className="text-caption text-fg-secondary">2026/11/11 · 列表、訊息詳情與 New message 每個畫面用到的設計系統元件。元件名稱連到 Storybook 的設計規格頁。</span>
         </div>
@@ -81,7 +81,7 @@ export default function DsMap() {
             ['Batch import 按鈕', comps('Button'), 'tertiary，開頭圖示 Upload。', <Own>—</Own>],
             ['收件人表格', comps('DataTable', 'Avatar', 'Tag', 'Empty'), '只有一欄 Audience：人員用 DS 人員顯示；其他是圖示、名稱、類型 Tag，組織與群組後接 Button link 的總人數。', <Own>灰色圓底圖示</Own>],
             ['通道卡片', comps('Checkbox'), '三張卡片，勾選框在右上角；在收件人之前選，只用來選通道，不顯示人數。', <Own>整張可點的卡片（藍框、淡藍底）；Device Notifications 說明裡 optional SMS fallback 用 500 字重</Own>],
-            ['Delivery method、緊急送出', comps('RadioGroup', 'Checkbox', 'Tag'), 'RadioGroup 直向兩個選項（PNS only / PNS + SMS fallback），選項有 label 與 description；第二個選項的 label 後有 Need ICSD approval 標籤；緊急送出是縮排在下方的 Checkbox。', <Own>淺灰底加框的區塊，標題 Delivery method 與選項名稱 semibold</Own>],
+            ['Delivery method、緊急送出', comps('RadioGroup', 'Checkbox', 'Tag'), 'RadioGroup 直向兩個選項（PNS only / PNS + SMS fallback），選項有 label 與 description；第二個選項的 label 後有 Need ITSD approval 標籤；緊急送出是縮排在下方的 Checkbox。', <Own>淺灰底加框的區塊，標題 Delivery method 與選項名稱 semibold</Own>],
             ['SMS 寄到哪支手機', comps('DataTable', 'Checkbox'), '選了 PNS + SMS fallback 時，收件人表格多兩欄 Company phone、Personal phone：每格一個 Checkbox，表頭 Checkbox 可全選（半選用 indeterminate）。', <Own>每列預設勾公務手機的規則</Own>],
             ['Message Coverage by Channel', '—', '設計系統沒有現成元件。', <Own>收件人下方的人數框（按 Check coverage 才計算，Button loading）：每個通道一行（圖示、名稱、緊接在後的 n / total，全收得到時綠色，最右側收不到的連結）；開 SMS 時 Device Notifications (SMS) 合成一列</Own>],
             ['收不到的人', comps('Button', 'Dialog', 'DataTable', 'Pagination'), '通道列最右側 Button link「N messages can’t be sent」；點了開 Dialog：搜尋 Input、DataTable（Audience、Source、Reason；Source 是名稱加類型 Tag）、超過 10 人時 Pagination、只有 Close。', <Own>展開組織與群組並去重、算出 Source 與 Reason</Own>],

@@ -179,7 +179,7 @@ function GroupEditor({ m }: { m: GCtl }) {
         <Section title={L('Details', '基本資料')}>
           <div className="flex flex-col gap-[var(--layout-space-loose)]">
             <FormField id="g-name" label={L('Name', '名稱')} required count={ed.name.length + ' / 50'} over={ed.name.length > 50} error={nameErr}>
-              <Input id="g-name" disabled={isViewer} value={ed.name} error={!!nameErr} onChange={e => m.setEd({ name: e.target.value })} placeholder={L('e.g. Fab 18 drill wardens', '例如：F18 演習引導員')} />
+              <Input id="g-name" disabled={isViewer} value={ed.name} error={!!nameErr} onChange={e => m.setEd({ name: e.target.value })} placeholder={L('e.g. Site 5 drill wardens', '例如：S05 演習引導員')} />
             </FormField>
             <FormField id="g-desc" label={L('Description', '說明')} count={ed.desc.length + ' / 200'} over={ed.desc.length > 200} hint={(WS_ADD ? L('Helps others in this project pick the right list.', '幫助專案裡的其他人選對清單。') : L('Helps others in this project pick the right group.', '幫助專案裡的其他人選對群組。'))}>
               <Textarea id="g-desc" rows={2} disabled={isViewer} value={ed.desc} onChange={e => m.setEd({ desc: e.target.value })} placeholder={(WS_ADD ? L('What this list is for', '這份清單的用途') : L('What this group is for', '這個群組的用途'))} />

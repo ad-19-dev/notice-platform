@@ -34,7 +34,7 @@ export function ChannelPreview({ ch, msg, zh }: { ch: PreviewChannel; msg: Previ
       <span className={cn('whitespace-pre-wrap text-body', ch === 'push' ? 'line-clamp-4' : 'line-clamp-3')}>{msg.content || <Placeholder>{T('Content', '內容')}</Placeholder>}</span>
     </div>
   )
-  // tWorkspace announcement (study, 2026-12-04): drawn as the notice card in tNotice by Source, opened: title with
+  // Workspace announcement (study, 2026-12-04): drawn as the notice card in Notices by Source, opened: title with
   // the time, the one-line summary (AI, sparkles; the first sentence stands in for it here), then the content. Urgent: the
   // red card with the solid Urgent tag and the pin, as there.
   if (ch === 'workspace') {
@@ -62,7 +62,7 @@ export function ChannelPreview({ ch, msg, zh }: { ch: PreviewChannel; msg: Previ
       </div>
     )
   }
-  // tWorkspace global top banner (2026-12-04): the DS Alert at placement="fixed" across the top of every tWorkspace page.
+  // Workspace global top banner (2026-12-04): the DS Alert at placement="fixed" across the top of every Workspace page.
   // No status icon at any priority (the DS Alert's neutral variant), only the priority tag; Important and Urgent take the
   // warning / error colours, General the info (blue) one. Its View details button is always there (an xs link button), then the dismiss X.
   if (ch === 'wsbanner' || ch === 'wsapp') {
@@ -79,7 +79,7 @@ export function ChannelPreview({ ch, msg, zh }: { ch: PreviewChannel; msg: Previ
         endContent={<Button size="xs" variant="link">{T('View details', '查看詳情')}</Button>}
         dismissible onDismiss={() => {}} />
     )
-    // in-app notice: at the top of an app's own area inside tWorkspace; a generic app (no particular one), with the
+    // in-app notice: at the top of an app's own area inside Workspace; a generic app (no particular one), with the
     // apps it goes to written under it
     if (app) {
       const apps = msg.a?.apps || [], all = apps.indexOf('__all__') >= 0
@@ -103,14 +103,14 @@ export function ChannelPreview({ ch, msg, zh }: { ch: PreviewChannel; msg: Previ
     return (
       <div className="mx-auto flex w-full max-w-[720px] flex-col overflow-hidden rounded-lg border border-divider bg-surface shadow-sm">
         {alert}
-        {/* the rest of the tWorkspace page, faded */}
+        {/* the rest of the Workspace page, faded */}
         <div className="flex flex-col gap-2 p-4" aria-hidden>
           <div className="h-3 w-40 rounded bg-neutral-3" /><div className="h-3 w-full rounded bg-neutral-2" /><div className="h-3 w-5/6 rounded bg-neutral-2" />
         </div>
       </div>
     )
   }
-  // tWorkspace modal (2026-12-04): the DS Dialog's anatomy, drawn in place over the dimmed page: header (title,
+  // Workspace modal (2026-12-04): the DS Dialog's anatomy, drawn in place over the dimmed page: header (title,
   // text-body-lg medium, divider), body (the short formatted content), footer (the Acknowledge button on the right).
   // No close X: it stays until acknowledged. Urgent: the solid Urgent tag before the title.
   if (ch === 'wsmodal') {
@@ -141,7 +141,7 @@ export function ChannelPreview({ ch, msg, zh }: { ch: PreviewChannel; msg: Previ
       <div className="flex flex-col gap-1 border-b border-divider p-3">
         <Head icon={Mail} name="Email" when={T('now', '現在')} />
         <span className="text-h6 font-bold">{msg.subject || <Placeholder>{T('Subject', '主旨')}</Placeholder>}</span>
-        <span className="text-caption text-fg-secondary">{T('From', '寄件者')}: Message Center &lt;no-reply@tsmc.com&gt;</span>
+        <span className="text-caption text-fg-secondary">{T('From', '寄件者')}: Message Center &lt;no-reply@company.com&gt;</span>
       </div>
       <div className="mail-html max-h-[260px] overflow-auto p-3 text-body" dangerouslySetInnerHTML={{ __html: msg.html || '<p style="color:#98a1b0">' + T('Email text', 'Email 內文') + '</p>' }} />
     </div>

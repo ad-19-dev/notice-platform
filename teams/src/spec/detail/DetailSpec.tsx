@@ -25,7 +25,7 @@ export default function DetailSpec() {
       <div className="spec-top">
         <div className="spec-wrap flex flex-col gap-2 pt-4">
           <div className="flex min-w-0 flex-col gap-1">
-            <span className="spec-eyebrow">MNP · 訊息紀錄 · 訊息詳情</span>
+            <span className="spec-eyebrow">Message Center · 訊息紀錄 · 訊息詳情</span>
             <h1 className="spec-h1">Message details 與重新傳送：UI Flow 與設計規格</h1>
             <span className="text-caption text-fg-secondary">2026/11/19 · 從 <a className="text-primary hover:underline" href={LIST} target="_blank" rel="noreferrer">Send messages 設計規格</a>拆出（列表、列選單仍在那份）；畫面取自 <a className="text-primary hover:underline" href={PROTO} target="_blank" rel="noreferrer">prototype</a>（需密碼）。</span>
           </div>
@@ -63,7 +63,7 @@ function Card({ kind, title, when, shots, then }: { kind: Kind; title: string; w
 const Stop = ({ children, sub }: { children: React.ReactNode; sub: string }) => <span className="flow-stop"><b>{children}</b><span>{sub}</span></span>
 
 // the panel's basic fields, said once and used in every place that lists them
-const FIELDS = 'Task ID（2026-11-19 從 Message ID 改名）、Channel、Status（下方是 n not sent 連結）、Approval record（需要核准時）、Sender、Audience（人數）、Template、Created、Send time、Last update（誰、什麼時候，2026-11-23 從 Last updater 改，放在 Creator 前）、Creator：列表上有的資訊都在這裡；緊急送出的原因不顯示（那是給 ICSD 審核看的）'
+const FIELDS = 'Task ID（2026-11-19 從 Message ID 改名）、Channel、Status（下方是 n not sent 連結）、Approval record（需要核准時）、Sender、Audience（人數）、Template、Created、Send time、Last update（誰、什麼時候，2026-11-23 從 Last updater 改，放在 Creator 前）、Creator：列表上有的資訊都在這裡；緊急送出的原因不顯示（那是給 ITSD 審核看的）'
 
 function Flow({ go }: { go: (k: TabKey) => void }) {
   const L = ({ k, children }: { k: TabKey; children: React.ReactNode }) => <button type="button" className="flow-spec-link" onClick={() => go(k)}>{children}</button>
@@ -95,7 +95,7 @@ function Flow({ go }: { go: (k: TabKey) => void }) {
         <div className="flow-branches">
           <Card kind="page" title="不能編輯" when="Pending approval、In progress、Sent、Rejected、Canceled" shots={['detail-pending']} then="內容與收件人是 Read only（標題旁有 Read only 標籤），傳送時間不能改。" />
           <Card kind="page" title="編輯後儲存" when="Scheduled" then="內容、收件人、傳送時間直接改；一改動，底部換成 Discard changes / Save changes。儲存後仍是 Scheduled。" />
-          <Card kind="page" title="重新送審" when="Scheduled 的 Mobile notifications (SMS)，ICSD 已核准，動到收件人或手機" shots={['edit-reapprove']} then="和核准的內容不符，所以 Save changes 換成 Resend approval；按下後這一筆變成 Pending approval，toast Sent for approval。只改內容或傳送時間不用重審（2026-11-19 與 PM 決定）。" />
+          <Card kind="page" title="重新送審" when="Scheduled 的 Mobile notifications (SMS)，ITSD 已核准，動到收件人或手機" shots={['edit-reapprove']} then="和核准的內容不符，所以 Save changes 換成 Resend approval；按下後這一筆變成 Pending approval，toast Sent for approval。只改內容或傳送時間不用重審（2026-11-19 與 PM 決定）。" />
           <Card kind="page" title="編輯後重新傳送" when="Scheduled expired、Error" shots={['edit-content']} then="內容、收件人直接改；Send time 選 Now 或 Schedule；底部按鈕 Resend（Now）或 Schedule resend（Schedule）按下就送出，不另存。" />
           <Card kind="dialog" title="Discard changes?" when="改過內容沒儲存或送出就關閉" then="Keep editing 回到訊息詳情；Discard 捨棄並關閉。" />
         </div>
@@ -145,7 +145,7 @@ function Detail() {
       </Section>
       <Section eyebrow="Variants" title="各種紀錄的訊息詳情">
         <div className="spec-gallery">
-          <figure><figcaption><b>緊急送出</b><span>和一般訊息相同，不顯示緊急原因（原因只給 ICSD 審核看）。</span></figcaption><div className="spec-canvas"><Shot name="detail-urgent" alt="緊急送出" max={560} /></div></figure>
+          <figure><figcaption><b>緊急送出</b><span>和一般訊息相同，不顯示緊急原因（原因只給 ITSD 審核看）。</span></figcaption><div className="spec-canvas"><Shot name="detail-urgent" alt="緊急送出" max={560} /></div></figure>
           <figure><figcaption><b>Email</b><span>Subject 與有格式的內文。</span></figcaption><div className="spec-canvas"><Shot name="detail-email" alt="Email" max={560} /></div></figure>
           <figure><figcaption><b>Mobile notifications</b><span>Sender 與 Content。</span></figcaption><div className="spec-canvas"><Shot name="detail-push" alt="Mobile notifications" max={560} /></div></figure>
           <figure><figcaption><b>不需要 SMS</b><span>推播全部送到，SMS fallback 寫 Not needed。</span></figcaption><div className="spec-canvas"><Shot name="detail-sms-notneeded" alt="不需要 SMS" max={560} /></div></figure>
@@ -224,7 +224,7 @@ function Edit() {
           { title: 'Read only 欄位', body: '設計系統欄位的 readonly 狀態：淺灰底、無外框，文字維持正常顏色，可以選取複製。focus 時不顯示藍框，避免看起來像可編輯（2026-11-11 與設計師討論，待 DS 負責人確認）。' },
           { title: '只改這個通道', body: '內容、收件人、手機與傳送時間都只改這一筆；同一個訊息 ID 的其他通道不變。' },
           { title: '沒儲存就關閉', body: <>先問 <Copy en="Discard changes?" zh="要捨棄變更嗎？" />：Keep editing / Discard。</> },
-          { title: '重新送審（Scheduled 的 Mobile notifications (SMS)）', body: <>ICSD 核准的是當時的收件人。動到 Audience（加入、移除）或手機欄時，Audience 下方先有說明 <Copy en="Changing the audience or phones sends this message for SMS approval again." zh="更改收件人或手機，這則訊息需要重新送 SMS 審核。" />；改動後主要按鈕從 Save changes 換成 <C>Resend approval</C>，按下後這一筆變成 Pending approval（傳送時間保留），toast <Copy en="Sent for approval" zh="已送出審核" />。只改內容或傳送時間仍是 Save changes。緊急送出（略過 ICSD）的紀錄不適用。</> },
+          { title: '重新送審（Scheduled 的 Mobile notifications (SMS)）', body: <>ITSD 核准的是當時的收件人。動到 Audience（加入、移除）或手機欄時，Audience 下方先有說明 <Copy en="Changing the audience or phones sends this message for SMS approval again." zh="更改收件人或手機，這則訊息需要重新送 SMS 審核。" />；改動後主要按鈕從 Save changes 換成 <C>Resend approval</C>，按下後這一筆變成 Pending approval（傳送時間保留），toast <Copy en="Sent for approval" zh="已送出審核" />。只改內容或傳送時間仍是 Save changes。緊急送出（略過 ITSD）的紀錄不適用。</> },
           { title: '儲存後（Scheduled）', body: <>toast <Copy en="Changes saved" zh="已儲存變更" />；有改傳送時間時是 <Copy en="Saved. Sends <時間>" zh="已儲存，將於 <時間> 傳送" />。</> },
           { title: 'Resend 後（Scheduled expired、Error）', body: <>沒有另外的儲存：改過的內容與 Resend 一起送出。toast：Now 是 <Copy en="Sending on <通道>" zh="正在以 <通道> 傳送" />，Schedule 是 <Copy en="Resend scheduled for <時間>" zh="已排程重新傳送：<時間>" />。</> },
         ]} />

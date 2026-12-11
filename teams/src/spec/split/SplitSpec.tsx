@@ -24,7 +24,7 @@ export default function SplitSpec() {
       <div className="spec-top">
         <div className="spec-wrap flex flex-col gap-2 pt-4">
           <div className="flex min-w-0 flex-col gap-1">
-            <span className="spec-eyebrow">MNP · 訊息紀錄 · 一個通道一筆</span>
+            <span className="spec-eyebrow">Message Center · 訊息紀錄 · 一個通道一筆</span>
             <h1 className="spec-h1">單一通道紀錄：UI Flow 與設計規格</h1>
             <span className="text-caption text-fg-secondary">2026/11/07 · 畫面取自 <a className="text-primary hover:underline" href={PROTO} target="_blank" rel="noreferrer">單一通道紀錄版 prototype</a>（需密碼）。</span>
           </div>
@@ -66,7 +66,7 @@ function Card({ kind, title, when, shots, then }: { kind: Kind; title: string; w
 const Stop = ({ children, sub }: { children: React.ReactNode; sub: string }) => <span className="flow-stop"><b>{children}</b><span>{sub}</span></span>
 
 // the panel's basic fields, said once and used in every place that lists them
-const FIELDS = 'Task ID（2026-11-19 從 Message ID 改名）、Channel、Status（下方是 n not sent 連結）、Approval record（需要核准時）、Sender、Audience（人數）、Template、Created、Send time、Last update（誰、什麼時候，2026-11-23 從 Last updater 改，放在 Creator 前）、Creator：列表上有的資訊都在這裡；緊急送出的原因不顯示（那是給 ICSD 審核看的）'
+const FIELDS = 'Task ID（2026-11-19 從 Message ID 改名）、Channel、Status（下方是 n not sent 連結）、Approval record（需要核准時）、Sender、Audience（人數）、Template、Created、Send time、Last update（誰、什麼時候，2026-11-23 從 Last updater 改，放在 Creator 前）、Creator：列表上有的資訊都在這裡；緊急送出的原因不顯示（那是給 ITSD 審核看的）'
 
 function Flow({ go }: { go: (k: TabKey) => void }) {
   return (
@@ -406,15 +406,15 @@ function Modals() {
 // ---------- sample data ----------
 function Data() {
   return (
-    <Section eyebrow="Data" title="prototype 的範例資料" lead="側邊欄群組標題 Projects，四個專案（UX Team、Platform Ops、Fab 18 Communications、ESH Emergency），沒有個人空間；打開時是 UX Team。每個空間都有各種狀態的訊息。">
+    <Section eyebrow="Data" title="prototype 的範例資料" lead="側邊欄群組標題 Projects，四個專案（UX Team、Platform Ops、Site 5 Communications、ESH Emergency），沒有個人空間；打開時是 UX Team。每個空間都有各種狀態的訊息。">
       <SpecTable head={['要看什麼', '去哪裡']} nowrap={[0]} rows={[
         ['各通道狀態不同', 'UX Team「Fire alarm test…」（Mobile notifications 已送出，SMS 與 Email 傳送中）；ESH「Chemical delivery at Dock 2」（推播送出、SMS 傳送錯誤）；UX Team「Team lunch Fri 11/7 11/7」（Mobile notifications 已送出、Email 傳送錯誤）'],
-        ['多種收件人', 'UX Team「Design review with Northwind Studio」；Platform Ops「tWorkspace 5.2 is live」；Fab 18「Water shutdown」；ESH「Chemical delivery」；UX Team「Usability study invitation」'],
+        ['多種收件人', 'UX Team「Design review with Northwind Studio」；Platform Ops「Workspace 5.2 is live」；Site 5「Water shutdown」；ESH「Chemical delivery」；UX Team「Usability study invitation」'],
         ['SMS 備援與未送出人數', 'UX Team「Design review…」：Mobile notifications 4 人未送達，SMS 補寄後仍有 1 人未送出'],
         ['待核准、已駁回、排程已過期', 'UX Team「Atlas demo moves to 11/10」、「Badge photo update by 11/7」、「UX sync moves to Tue 11/4」；每個團隊空間也各有一則'],
         ['已取消的通道', 'UX Team「B lobby badge reader outage」：Email 已取消，Mobile notifications (SMS) 排程已過期'],
         ['緊急送出（七種狀態）', 'UX Team「Parking lot A closed…」（待核准）、「Network maintenance Fri 12/18…」（已排程）、「Water leak on 5F…」（傳送中）、「Elevator 3 out until…」（已送出）、「Power dip in Building C…」（傳送錯誤）、「Fire drill moved…」（已駁回）、「Badge reader outage…」（排程已過期）'],
-        ['傳送錯誤', 'UX Team「On-call swap」；Fab 18「Shift handover…」；UX Team「Reminder: send design review topics」'],
+        ['傳送錯誤', 'UX Team「On-call swap」；Site 5「Shift handover…」；UX Team「Reminder: send design review topics」'],
       ]} />
     </Section>
   )

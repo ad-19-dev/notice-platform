@@ -8,7 +8,7 @@ import {
 import { FilterMenu, NO_HIDE, Tip, Trunc, PageSize } from '../../components/ui'
 import { createColumnHelper, type SortingState } from '@tanstack/react-table'
 import { CalendarClock, CircleAlert, Copy, Eye, Filter, MoreVertical, Pencil, RotateCw, Search, Send, Siren, Trash2 } from 'lucide-react'
-import { CH_ORDER, ICSD, PEOPLE, PMAP, STATUS_ORDER, fmtN, htmlToText, rowChs, type Channel, type Row, type Status } from '../../lib/data'
+import { CH_ORDER, ITSD, PEOPLE, PMAP, STATUS_ORDER, fmtN, htmlToText, rowChs, type Channel, type Row, type Status } from '../../lib/data'
 import { useApp } from '../../lib/store'
 import { CHN, ChIcons, PAvatar, StatusTag, Two, personVal, statusLabel } from '../../components/ui'
 import { L } from '../../lib/i18n'
@@ -108,7 +108,7 @@ export function SendList({ m, intro }: { m: SendCtl; intro?: React.ReactNode }) 
         <span className="flex min-w-0 flex-col">
           <span className="flex min-w-0 items-center gap-1.5">
             {/* an urgent send skipped SMS approval: a word, not just a colour, in front of the title */}
-            {ICSD && r.bypass ? <Tip text={L('Urgent: sent without SMS approval', '緊急發送：略過 SMS 核准')}><span tabIndex={0} className="inline-flex shrink-0 rounded-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"><Tag size="sm" color="amber">{L('Urgent', '緊急')}</Tag></span></Tip> : null}
+            {ITSD && r.bypass ? <Tip text={L('Urgent: sent without SMS approval', '緊急發送：略過 SMS 核准')}><span tabIndex={0} className="inline-flex shrink-0 rounded-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]"><Tag size="sm" color="amber">{L('Urgent', '緊急')}</Tag></span></Tip> : null}
             <Trunc text={lt.title} className="font-medium text-primary hover:text-primary-hover hover:underline focus-visible:outline-2 focus-visible:outline-ring" onClick={() => m.set({ det: r.id })} />
           </span>
           <Trunc text={text} className="text-caption text-fg-secondary" />
@@ -158,8 +158,8 @@ export function SendList({ m, intro }: { m: SendCtl; intro?: React.ReactNode }) 
         ) : null}
       </div>
       {loading ? <ListLoading /> : (
-        // every cell vertically centred (see globals.css .mnp-center)
-        <div className="mnp-center flex min-h-0 flex-1 flex-col">
+        // every cell vertically centred (see globals.css .mc-center)
+        <div className="mc-center flex min-h-0 flex-1 flex-col">
           <DataTable tableOptions={{ ...NO_HIDE, manualSorting: true, onSortingChange: (u: any) => setSorting(old => (typeof u === 'function' ? u(old) : u)) }}
             columns={columns as any}
             data={pageRows}

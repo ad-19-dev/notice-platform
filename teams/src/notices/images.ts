@@ -1,4 +1,4 @@
-// Sample pictures for the tNotice rich-text notices (2026-11-24). Drawn as inline SVG so the locked single-file page
+// Sample pictures for the Notices rich-text notices (2026-11-24). Drawn as inline SVG so the locked single-file page
 // needs nothing from outside; each is a data URI used as an <img src> in a notice's HTML.
 const uri = (svg: string) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace(/\n\s*/g, ''))
 const FONT = 'font-family="Inter, Roboto, Arial, sans-serif"'
@@ -14,7 +14,7 @@ export const IMG_TYPHOON = uri(`<svg xmlns="http://www.w3.org/2000/svg" width="7
   <g transform="translate(560 300)"><circle r="16" fill="#c2392f"/><path d="M-6 -12 A14 14 0 0 1 12 -4 M6 12 A14 14 0 0 1 -12 4" stroke="#fff" stroke-width="3" fill="none"/></g>
   <circle cx="470" cy="200" r="8" fill="none" stroke="#c2392f" stroke-width="2"/>
   <text x="24" y="40" ${FONT} font-size="22" font-weight="700" fill="#1f2a37">Typhoon track forecast</text>
-  <text x="24" y="66" ${FONT} font-size="14" fill="#4b5563">Expected closest to Hsinchu: Wed, Nov 25, 06:00–14:00</text>
+  <text x="24" y="66" ${FONT} font-size="14" fill="#4b5563">Expected closest to the northern sites: Wed, Nov 25, 06:00–14:00</text>
   <rect x="24" y="290" width="14" height="14" fill="#f6b8b0" stroke="#e0685c"/><text x="46" y="302" ${FONT} font-size="13" fill="#4b5563">Storm-force wind area</text>
 </svg>`)
 
@@ -27,8 +27,8 @@ export const IMG_FAMILY = uri(`<svg xmlns="http://www.w3.org/2000/svg" width="72
   <g fill="#fff" fill-opacity=".9"><circle cx="520" cy="200" r="12"/><rect x="510" y="212" width="20" height="30" rx="8"/><circle cx="552" cy="208" r="9"/><rect x="545" y="217" width="15" height="24" rx="6"/><circle cx="580" cy="196" r="12"/><rect x="570" y="208" width="20" height="34" rx="8"/></g>
   <g stroke="#fff" stroke-width="2"><line x1="460" y1="40" x2="470" y2="120"/><line x1="490" y1="30" x2="485" y2="110"/></g>
   <ellipse cx="470" cy="34" rx="16" ry="20" fill="#ff7a8a"/><ellipse cx="492" cy="24" rx="16" ry="20" fill="#ffd45c"/>
-  <text x="40" y="110" ${FONT} font-size="40" font-weight="800" fill="#fff">Fab 18 Family Day</text>
-  <text x="40" y="150" ${FONT} font-size="20" fill="#eafff9">Sat, Dec 13 · 10:00–15:00 · Science Park lawn</text>
+  <text x="40" y="110" ${FONT} font-size="40" font-weight="800" fill="#fff">Site 5 Family Day</text>
+  <text x="40" y="150" ${FONT} font-size="20" fill="#eafff9">Sat, Dec 13 · 10:00–15:00 · campus lawn</text>
 </svg>`)
 
 // parking map: lot B closed, use lot D and the shuttle
@@ -49,7 +49,7 @@ export const IMG_PARKING = uri(`<svg xmlns="http://www.w3.org/2000/svg" width="7
   <rect x="556" y="158" width="122" height="26" rx="13" fill="#1b6fd1"/><text x="617" y="176" ${FONT} font-size="13" font-weight="600" fill="#fff" text-anchor="middle">Shuttle · 10 min</text>
 </svg>`)
 
-// a tWorkspace screen: booking a room from a meeting invite
+// a Workspace screen: booking a room from a meeting invite
 export const IMG_RELEASE = uri(`<svg xmlns="http://www.w3.org/2000/svg" width="720" height="320" viewBox="0 0 720 320">
   <rect width="720" height="320" fill="#eef1f5"/>
   <rect x="40" y="30" width="640" height="270" rx="10" fill="#fff" stroke="#d6dbe2"/>

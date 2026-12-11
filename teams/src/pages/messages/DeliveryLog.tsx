@@ -39,7 +39,7 @@ type St = 'sent' | 'failed'
 // to: the number or address (searched, never shown); ch: what the Channel column shows; phone: which phone it went
 // to (PNS: always the company phone; SMS: either), shown as a tag by the name; note: on a Sent line, what the
 // receiving end reported when it didn't arrive after all (e.g. the recipient blocks SMS)
-export type LogLine = { sn: string; p: Person | null; who: string; emp: string; nt: string; org: string; via: 'PNS' | 'SMS' | 'Desktop' | 'Email' | 'tNotice'; to: string; ch: string; st: St; reason: string; at: string; phone?: 'co' | 'pp'; note?: string }
+export type LogLine = { sn: string; p: Person | null; who: string; emp: string; nt: string; org: string; via: 'PNS' | 'SMS' | 'Desktop' | 'Email' | 'Notices'; to: string; ch: string; st: St; reason: string; at: string; phone?: 'co' | 'pp'; note?: string }
 const ST: Record<St, { label: () => string; color: 'green' | 'red' | 'neutral' }> = {
   sent: { label: () => L('Sent', '已送出'), color: 'green' }, failed: { label: () => L('Not sent', '未送出'), color: 'red' },
 }
@@ -97,9 +97,9 @@ export function logLines(x: Rec, groups: Parameters<typeof flatten>[1]): LogLine
           L('SMS (fallback)', 'SMS（備援）'))
       }
     } else if (k === 'workspace' || (k === 'desktop' && WS_REPLACE)) {
-      // tNotice (study): everyone internal has a tWorkspace account, so it only fails when the service does
+      // Notices (study): everyone internal has a Workspace account, so it only fails when the service does
       const ok = !down[p.id]
-      push({ ...base, via: 'tNotice', to: '', st: ok ? 'sent' : 'failed', reason: ok ? '' : svc }, 'tWorkspace announcement')
+      push({ ...base, via: 'Notices', to: '', st: ok ? 'sent' : 'failed', reason: ok ? '' : svc }, 'Workspace announcement')
     } else if (k === 'desktop') {
       const ok = p.desk && !down[p.id]
       push({ ...base, via: 'Desktop', to: '', st: ok ? 'sent' : 'failed', reason: ok ? '' : down[p.id] ? svc : L('No desktop agent', '沒有桌面程式') }, 'Desktop notifications')

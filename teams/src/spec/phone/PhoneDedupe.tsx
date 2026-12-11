@@ -170,7 +170,7 @@ export default function PhoneDedupe() {
     <>
       <div className="spec-top">
         <div className="spec-wrap flex flex-col gap-1 pt-4 pb-3">
-          <span className="spec-eyebrow">MNP · 收件人</span>
+          <span className="spec-eyebrow">Message Center · 收件人</span>
           <h1 className="spec-h1">電話號碼去重複</h1>
           <span className="text-caption text-fg-secondary">2026/11/07 · 一位員工可能在 HR 系統登記多支手機。寄件人貼上一串電話時，先把號碼對應回人，再用人去重複。</span>
         </div>
